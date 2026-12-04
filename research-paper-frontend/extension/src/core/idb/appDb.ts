@@ -152,3 +152,16 @@ export function openAppDb(
     ...hooks,
   });
 }
+
+/** Timestamp of the latest saved option-chain snapshot, or null when none has been captured. */
+export async function latestOiSnapshotAt(logger: Logger): Promise<number | null> {
+  const db = await openAppDb(logger);
+  try {
+    const tx = db.transaction('oi_snapshots', 'readonly');
+    const cursor = await tx.store.index('by_ts').openCursor(null, 'prev');
+    await tx.done;
+    return cursor?.value.ts ?? null;
+  } finally {
+    db.close();
+  }
+}

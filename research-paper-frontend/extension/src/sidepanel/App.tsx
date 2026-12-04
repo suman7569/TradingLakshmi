@@ -11,6 +11,7 @@ import { KiteStatusBar } from './kite/KiteStatusBar';
 import { VaultSection } from './vault/VaultSection';
 import { chromeMarketDeps, MarketProvider } from './market/marketApi';
 import { InstrumentsSection } from './market/InstrumentsSection';
+import { MarketStatusSection } from './market/MarketStatusSection';
 import { UniverseSection } from './market/UniverseSection';
 
 export function App(): React.JSX.Element {
@@ -37,6 +38,7 @@ export function App(): React.JSX.Element {
           {/* Step 5.1: daily instrument list */}
           {wizardOpen ? null : (
             <MarketProvider value={marketDeps}>
+              <MarketStatusSection />
               <InstrumentsSection />
               <UniverseSection />
             </MarketProvider>

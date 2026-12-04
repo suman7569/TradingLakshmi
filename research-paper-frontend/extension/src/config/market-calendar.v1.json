@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "timeZone": "Asia/Kolkata",
+  "exchanges": {
+    "NSE": {
+      "sources": [
+        {
+          "label": "NSE 2026 equity-market holidays",
+          "url": "https://www.nseindia.com/resources/exchange-communication-holidays",
+          "checkedOn": "2026-11-29"
+        },
+        {
+          "label": "NSE equity-market session timings",
+          "url": "https://www.nseindia.com/",
+          "checkedOn": "2026-11-29"
+        }
+      ],
+      "coveredYears": [2026],
+      "hours": {
+        "preOpen": "09:00",
+        "open": "09:15",
+        "close": "15:30"
+      },
+      "holidays": [
+        { "date": "2026-01-15", "label": "Trading holiday" },
+        { "date": "2026-01-26", "label": "Trading holiday" },
+        { "date": "2026-03-03", "label": "Trading holiday" },
+        { "date": "2026-03-26", "label": "Trading holiday" },
+        { "date": "2026-03-31", "label": "Trading holiday" },
+        { "date": "2026-04-03", "label": "Trading holiday" },
+        { "date": "2026-04-14", "label": "Trading holiday" },
+        { "date": "2026-05-01", "label": "Trading holiday" },
+        { "date": "2026-05-28", "label": "Trading holiday" },
+        { "date": "2026-06-26", "label": "Trading holiday" },
+        { "date": "2026-09-14", "label": "Trading holiday" },
+        { "date": "2026-10-02", "label": "Trading holiday" },
+        { "date": "2026-10-20", "label": "Trading holiday" },
+        { "date": "2026-11-10", "label": "Trading holiday" },
+        { "date": "2026-11-24", "label": "Trading holiday" },
+        { "date": "2026-12-25", "label": "Trading holiday" }
+      ],
+      "specialSessions": []
+    },
+    "NFO": {
+      "sources": [
+        {
+          "label": "NSE 2026 equity-derivatives holidays",
+          "url": "https://www.nseindia.com/resources/exchange-communication-holidays",
+          "checkedOn": "2026-11-29"
+        },
+        {
+          "label": "NSE F&O session timings (owner-verified official source)",
+          "url": "https://www.nseindia.com/",
+          "checkedOn": "2026-11-29"
+        }
+      ],
+      "coveredYears": [2026],
+      "hours": {
+        "preOpen": "09:00",
+        "open": "09:15",
+        "close": "15:40"
+      },
+      "holidays": [
+        { "date": "2026-01-15", "label": "Trading holiday" },
+        { "date": "2026-01-26", "label": "Trading holiday" },
+        { "date": "2026-03-03", "label": "Trading holiday" },
+        { "date": "2026-03-26", "label": "Trading holiday" },
+        { "date": "2026-03-31", "label": "Trading holiday" },
+        { "date": "2026-04-03", "label": "Trading holiday" },
+        { "date": "2026-04-14", "label": "Trading holiday" },
+        { "date": "2026-05-01", "label": "Trading holiday" },
+        { "date": "2026-05-28", "label": "Trading holiday" },
+        { "date": "2026-06-26", "label": "Trading holiday" },
+        { "date": "2026-09-14", "label": "Trading holiday" },
+        { "date": "2026-10-02", "label": "Trading holiday" },
+        { "date": "2026-10-20", "label": "Trading holiday" },
+        { "date": "2026-11-10", "label": "Trading holiday" },
+        { "date": "2026-11-24", "label": "Trading holiday" },
+        { "date": "2026-12-25", "label": "Trading holiday" }
+      ],
+      "specialSessions": []
+    },
+    "BSE": {
+      "sources": [
+        {
+          "label": "BSE 2026 holiday schedule (exact dates not verified in project sources)",
+          "url": "https://www.bseindia.com/",
+          "checkedOn": "2026-11-28"
+        }
+      ],
+      "coveredYears": [],
+      "hours": null,
+      "holidays": [],
+      "specialSessions": []
+    },
+    "BFO": {
+      "sources": [
+        {
+          "label": "BSE 2026 derivatives calendar (exact dates and timings not verified)",
+          "url": "https://www.bseindia.com/",
+          "checkedOn": "2026-11-28"
+        }
+      ],
+      "coveredYears": [],
+      "hours": null,
+      "holidays": [],
+      "specialSessions": []
+    }
+  }
+}
