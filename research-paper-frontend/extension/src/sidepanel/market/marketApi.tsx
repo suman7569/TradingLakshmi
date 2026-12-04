@@ -16,6 +16,7 @@ import { chromeRuntime } from '../../core/bus/runtime';
 export type MarketRequest = <
   K extends
     | 'market.ws.subscriptions'
+    | 'market.quote'
     | 'market.underlyings'
     | 'market.instruments.status'
     | 'market.instruments.load',
@@ -67,7 +68,9 @@ export function chromeMarketDeps(): MarketDeps {
         if (parsed.success) onTicks(parsed.data.ticks);
       };
       chrome.runtime.onMessage.addListener(listener);
-      return () => chrome.runtime.onMessage.removeListener(listener);
+      return () => {
+        chrome.runtime.onMessage.removeListener(listener);
+      };
     },
   };
 }

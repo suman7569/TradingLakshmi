@@ -33,6 +33,19 @@ export interface KiteTickFrame {
   heartbeat: boolean;
 }
 
+export interface KiteTickParserOptions {
+  includeDepth?: boolean;
+  includeOhlc?: boolean;
+}
+
+function packetRaw(view: DataView, offset: number, at: number): number {
+  return view.getUint32(offset + at);
+}
+
+function packetPrice(view: DataView, offset: number, at: number, divisor: number): number {
+  return packetRaw(view, offset, at) / divisor;
+}
+
 function priceDivisor(token: number): number {
   switch (token & 0xff) {
     case 3: // CDS
@@ -49,7 +62,10 @@ function malformed(): AppError {
   return new AppError('WS_PACKET_INVALID');
 }
 
-export function parseKiteTickFrame(buffer: ArrayBuffer): KiteTickFrame {
+export function parseKiteTickFrame(
+  buffer: ArrayBuffer,
+  options: KiteTickParserOptions = {},
+): KiteTickFrame {
   const view = new DataView(buffer);
   if (view.byteLength < 2) return { ticks: [], unknownPackets: 0, heartbeat: true };
 
@@ -71,48 +87,70 @@ export function parseKiteTickFrame(buffer: ArrayBuffer): KiteTickFrame {
     }
     const token = view.getUint32(packetOffset);
     const divisor = priceDivisor(token);
-    const raw = (at: number): number => view.getUint32(packetOffset + at);
-    const price = (at: number): number => raw(at) / divisor;
     let tick: KiteTick | undefined;
 
     if (length === 8) {
-      tick = { instrumentToken: token, mode: 'ltp', lastPrice: price(4) };
+      tick = {
+        instrumentToken: token,
+        mode: 'ltp',
+        lastPrice: packetPrice(view, packetOffset, 4, divisor),
+      };
     } else if (length === 28 || length === 32) {
       tick = {
         instrumentToken: token,
         mode: length === 32 ? 'full' : 'quote',
-        lastPrice: price(4),
-        ohlc: { high: price(8), low: price(12), open: price(16), close: price(20) },
-        change: raw(24) / divisor,
-        ...(length === 32 ? { exchangeTimestamp: raw(28) } : {}),
+        lastPrice: packetPrice(view, packetOffset, 4, divisor),
+        ...(options.includeOhlc === false
+          ? {}
+          : {
+              ohlc: {
+                high: packetPrice(view, packetOffset, 8, divisor),
+                low: packetPrice(view, packetOffset, 12, divisor),
+                open: packetPrice(view, packetOffset, 16, divisor),
+                close: packetPrice(view, packetOffset, 20, divisor),
+              },
+            }),
+        change: packetRaw(view, packetOffset, 24) / divisor,
+        ...(length === 32 ? { exchangeTimestamp: packetRaw(view, packetOffset, 28) } : {}),
       };
     } else if (length === 44 || length === 184) {
       tick = {
         instrumentToken: token,
         mode: length === 184 ? 'full' : 'quote',
-        lastPrice: price(4),
-        lastTradedQuantity: raw(8),
-        averageTradedPrice: price(12),
-        volumeTraded: raw(16),
-        totalBuyQuantity: raw(20),
-        totalSellQuantity: raw(24),
-        ohlc: { open: price(28), high: price(32), low: price(36), close: price(40) },
+        lastPrice: packetPrice(view, packetOffset, 4, divisor),
+        lastTradedQuantity: packetRaw(view, packetOffset, 8),
+        averageTradedPrice: packetPrice(view, packetOffset, 12, divisor),
+        volumeTraded: packetRaw(view, packetOffset, 16),
+        totalBuyQuantity: packetRaw(view, packetOffset, 20),
+        totalSellQuantity: packetRaw(view, packetOffset, 24),
+        ...(options.includeOhlc === false
+          ? {}
+          : {
+              ohlc: {
+                open: packetPrice(view, packetOffset, 28, divisor),
+                high: packetPrice(view, packetOffset, 32, divisor),
+                low: packetPrice(view, packetOffset, 36, divisor),
+                close: packetPrice(view, packetOffset, 40, divisor),
+              },
+            }),
       };
       if (length === 184) {
-        const depthLevel = (at: number): KiteDepthLevel => ({
-          quantity: raw(at),
-          price: price(at + 4),
-          orders: view.getUint16(packetOffset + at + 8),
-        });
-        tick.lastTradeTime = raw(44);
-        tick.openInterest = raw(48);
-        tick.openInterestDayHigh = raw(52);
-        tick.openInterestDayLow = raw(56);
-        tick.exchangeTimestamp = raw(60);
-        tick.depth = {
-          buy: Array.from({ length: 5 }, (_, n) => depthLevel(64 + n * 12)),
-          sell: Array.from({ length: 5 }, (_, n) => depthLevel(124 + n * 12)),
-        };
+        tick.lastTradeTime = packetRaw(view, packetOffset, 44);
+        tick.openInterest = packetRaw(view, packetOffset, 48);
+        tick.openInterestDayHigh = packetRaw(view, packetOffset, 52);
+        tick.openInterestDayLow = packetRaw(view, packetOffset, 56);
+        tick.exchangeTimestamp = packetRaw(view, packetOffset, 60);
+        if (options.includeDepth !== false) {
+          const depthLevel = (at: number): KiteDepthLevel => ({
+            quantity: packetRaw(view, packetOffset, at),
+            price: packetPrice(view, packetOffset, at + 4, divisor),
+            orders: view.getUint16(packetOffset + at + 8),
+          });
+          tick.depth = {
+            buy: Array.from({ length: 5 }, (_, n) => depthLevel(64 + n * 12)),
+            sell: Array.from({ length: 5 }, (_, n) => depthLevel(124 + n * 12)),
+          };
+        }
       }
     }
 

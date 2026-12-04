@@ -214,7 +214,7 @@ async function syncCurrentWebSocket(): Promise<WebSocketStatus> {
 }
 
 async function saveWebSocketSubscriptions(
-  subscriptions: Array<{ instrumentToken: number; mode: 'ltp' | 'quote' | 'full' }>,
+  subscriptions: { instrumentToken: number; mode: 'ltp' | 'quote' | 'full' }[],
 ): Promise<void> {
   await storage.set(WEBSOCKET_SUBSCRIPTIONS_KEY, subscriptions);
 }
@@ -336,6 +336,7 @@ createBusServer({
       await saveWebSocketSubscriptions(subscriptions);
       return syncCurrentWebSocket();
     },
+    'market.quote': ({ keys }) => kiteRest.getQuote(keys),
     'market.underlyings': async () => {
       const db = await openAppDb(logger.child('idb'));
       try {

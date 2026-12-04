@@ -118,7 +118,7 @@ export function createKiteWebSocketManager(deps: WebSocketManagerDeps) {
 
   function processBinary(buffer: ArrayBuffer): void {
     try {
-      const frame = parseKiteTickFrame(buffer);
+      const frame = parseKiteTickFrame(buffer, { includeDepth: false, includeOhlc: false });
       if (frame.unknownPackets > 0) error = `unknown-packets:${String(frame.unknownPackets)}`;
       for (const tick of frame.ticks) {
         if (!desired.has(tick.instrumentToken)) continue;

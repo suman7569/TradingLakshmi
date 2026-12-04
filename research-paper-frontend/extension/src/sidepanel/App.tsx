@@ -12,6 +12,7 @@ import { VaultSection } from './vault/VaultSection';
 import { chromeMarketDeps, MarketProvider } from './market/marketApi';
 import { InstrumentsSection } from './market/InstrumentsSection';
 import { MarketStatusSection } from './market/MarketStatusSection';
+import { OptionChainSection } from './market/OptionChainSection';
 import { UniverseSection } from './market/UniverseSection';
 
 export function App(): React.JSX.Element {
@@ -41,6 +42,7 @@ export function App(): React.JSX.Element {
               <MarketStatusSection />
               <InstrumentsSection />
               <UniverseSection />
+              <OptionChainSection />
             </MarketProvider>
           )}
         </KiteConnectionProvider>

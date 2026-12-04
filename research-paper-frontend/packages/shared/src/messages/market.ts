@@ -171,7 +171,7 @@ export type UniverseUnderlying = z.infer<typeof UniverseUnderlying>;
 
 export const UniverseResult = z.strictObject({
   lastUpdated: IsoDate,
-  sourceUrl: z.string().url(),
+  sourceUrl: z.url(),
   underlyings: z.array(UniverseUnderlying),
   mismatches: z.strictObject({
     dumpIndexNotInConfig: z.array(
@@ -184,6 +184,15 @@ export const UniverseResult = z.strictObject({
   }),
 });
 export type UniverseResult = z.infer<typeof UniverseResult>;
+
+const QuoteInstrumentKey = z.string().regex(/^[A-Z]{2,6}:[A-Za-z0-9][A-Za-z0-9 &\-_.]{0,63}$/);
+const MarketQuote = z.object({
+  last_price: z.number(),
+  oi: z.number().nonnegative().optional(),
+  volume: z.number().nonnegative().optional(),
+  timestamp: z.string().max(40).nullable().optional(),
+  last_trade_time: z.string().max(40).nullable().optional(),
+});
 
 export const marketMessages = defineRegistry({
   'market.ws.subscriptions': defineMessage({
@@ -220,6 +229,15 @@ export const marketMessages = defineRegistry({
     from: ['SIDE_PANEL', 'POPUP'],
     to: 'SERVICE_WORKER',
     timeoutMs: 5_000,
+    sensitive: false,
+  }),
+  'market.quote': defineMessage({
+    type: 'market.quote',
+    payload: z.strictObject({ keys: z.array(QuoteInstrumentKey).max(500) }),
+    response: z.record(z.string().max(80), MarketQuote),
+    from: ['SIDE_PANEL', 'POPUP'],
+    to: 'SERVICE_WORKER',
+    timeoutMs: 15_000,
     sensitive: false,
   }),
   'market.instruments.status': defineMessage({

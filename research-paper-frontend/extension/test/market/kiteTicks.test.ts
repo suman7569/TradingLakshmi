@@ -78,6 +78,25 @@ describe('Kite binary tick format', () => {
     expect(result.ticks[2]?.depth?.buy[0]).toEqual({ quantity: 2, price: 24_990, orders: 4 });
   });
 
+  it('can skip unused depth allocations while retaining full-tick OI and volume', () => {
+    const full = packet(184, 0x0100_0001);
+    const view = new DataView(full.buffer);
+    u32(view, 4, 2_500_000);
+    u32(view, 16, 300);
+    u32(view, 48, 5000);
+    const tick = parseKiteTickFrame(frame(full), {
+      includeDepth: false,
+      includeOhlc: false,
+    }).ticks[0];
+    expect(tick).toMatchObject({
+      lastPrice: 25_000,
+      volumeTraded: 300,
+      openInterest: 5000,
+    });
+    expect(tick).not.toHaveProperty('depth');
+    expect(tick).not.toHaveProperty('ohlc');
+  });
+
   it('decodes index quote/full packet lengths, currency divisors, and empty heartbeat', () => {
     const indexQuote = packet(28, 0x0100_0009);
     const indexQuoteView = new DataView(indexQuote.buffer);
