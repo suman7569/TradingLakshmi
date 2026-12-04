@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Blocks commits that contain secrets (CLAUDE.md: never commit keys/tokens).
+# Install: scripts/install-gitleaks.sh && scripts/install-hooks.sh
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+GITLEAKS="${ROOT}/.tools/bin/gitleaks"
+if [ ! -x "$GITLEAKS" ]; then
+  GITLEAKS="$(command -v gitleaks || true)"
+fi
+if [ -z "$GITLEAKS" ]; then
+  echo "pre-commit: gitleaks not found. Run scripts/install-gitleaks.sh (commit blocked)." >&2
+  exit 1
+fi
+"$GITLEAKS" git --pre-commit --staged --redact --no-banner --config "${ROOT}/.gitleaks.toml" "$ROOT"

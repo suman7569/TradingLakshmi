@@ -1,0 +1,5 @@
+Your account was deleted
+
+Your Option Chain Learning Tool account and the data we stored for it have been deleted. This is the last email we send to this address.
+
+Copies in backups expire with the normal backup rotation. Data kept only in the extension on your computer is not affected.

@@ -1,0 +1,40 @@
+# Automated tests. The datasource comes from Testcontainers (@ServiceConnection) in *IT tests.
+spring:
+  mail: # placeholder target so the SMTP adapter exists; Mailpit ITs override host/port
+    host: localhost
+    port: 1025
+  flyway:
+    clean-disabled: false # only the throw-away Testcontainers database may be cleaned (DATA_DESIGN 2.2)
+
+app:
+  api-base-url: http://localhost:8080
+  cors:
+    allowed-origins: chrome-extension://meifdjhfogjajeieamkoadpeigcaglpp
+  mail:
+    from: no-reply@test.invalid
+  legal:
+    terms-version: test-terms-v1
+    privacy-version: test-privacy-v1
+  auth:
+    access-token:
+      ephemeral-key-allowed: true
+      version-cache-ttl: PT0S # logout-all must kill access tokens immediately in tests
+    rate-limits: # high in tests; RateLimitIT sets low limits explicitly
+      register-per-ip: { capacity: 1000, period: PT1H }
+      per-email: { capacity: 1000, period: PT1H }
+      resend-per-ip: { capacity: 1000, period: PT1H }
+      verify-per-ip: { capacity: 1000, period: PT1H }
+      login-per-ip: { capacity: 1000, period: PT1M }
+      refresh-per-ip: { capacity: 1000, period: PT1M }
+      refresh-per-family: { capacity: 1000, period: PT1M }
+      forgot-per-ip: { capacity: 1000, period: PT1H }
+      reset-per-ip: { capacity: 1000, period: PT1H }
+      change-password-per-user: { capacity: 1000, period: PT1H }
+      change-email-per-user: { capacity: 1000, period: PT1H }
+      confirm-email-per-ip: { capacity: 1000, period: PT1H }
+      export-per-user: { capacity: 1000, period: PT1H }
+      reauth-per-user: { capacity: 1000, period: PT1H }
+      delete-per-user: { capacity: 1000, period: PT1H }
+      sessions-per-user: { capacity: 1000, period: PT1M }
+    deletion:
+      job-enabled: false # ITs run the job method directly

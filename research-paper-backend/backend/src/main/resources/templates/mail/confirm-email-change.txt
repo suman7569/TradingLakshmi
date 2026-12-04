@@ -1,0 +1,7 @@
+Confirm your new email address
+
+Open this link to use this address for your Option Chain Learning Tool account:
+
+{{link}}
+
+The link works once and expires in 24 hours. Your account keeps its old address until you confirm. If you did not ask for this, ignore this mail.

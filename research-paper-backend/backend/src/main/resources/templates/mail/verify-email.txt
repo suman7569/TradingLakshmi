@@ -1,0 +1,7 @@
+Confirm your email address
+
+Open this link to confirm your email address for the Option Chain Learning Tool:
+
+{{link}}
+
+The link works once and expires in 24 hours. If you did not create an account, ignore this mail.

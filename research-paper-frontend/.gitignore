@@ -1,0 +1,33 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+.pnpm-store/
+*.tsbuildinfo
+backend/target/
+target/
+
+# Secrets - never commit (CLAUDE.md). Only *.example files are tracked.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+secrets/
+
+# Tooling
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+.DS_Store
+*.log
+.tools/
+dist-dev/
+dist-kite-mock/
+test-results/
+playwright-report/

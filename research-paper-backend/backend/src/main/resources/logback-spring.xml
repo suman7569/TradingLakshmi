@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Step 2.4 (CLAUDE.md B5): JSON logs with redaction; request id from the MDC (RequestIdFilter).
+     local profile: readable text, still redacted. Every other profile: one JSON object per line. -->
+<configuration>
+    <conversionRule conversionWord="redactedMsg"
+                    class="com.theuns.optionchain.common.logging.RedactingMessageConverter"/>
+    <conversionRule conversionWord="redactedEx"
+                    class="com.theuns.optionchain.common.logging.RedactingThrowableConverter"/>
+
+    <springProfile name="local">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{HH:mm:ss.SSS} %-5level [%X{requestId:-}] %logger{36} - %redactedMsg%n%redactedEx</pattern>
+            </encoder>
+        </appender>
+    </springProfile>
+
+    <springProfile name="!local">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+                <timeZone>UTC</timeZone>
+                <jsonGeneratorDecorator class="net.logstash.logback.mask.MaskingJsonGeneratorDecorator">
+                    <defaultMask>[REDACTED]</defaultMask>
+                    <fieldMasker class="com.theuns.optionchain.common.logging.SensitiveFieldMasker"/>
+                    <valueMasker class="com.theuns.optionchain.common.logging.SensitiveValueMasker"/>
+                </jsonGeneratorDecorator>
+            </encoder>
+        </appender>
+    </springProfile>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

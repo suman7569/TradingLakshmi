@@ -1,0 +1,68 @@
+/* Minimal base styles (Step 2.2). Full theme tokens arrive with the UI shell (FRONTEND_DESIGN 6). */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --text: #1a1d21;
+  --muted: #555e69;
+  --up: #0b5fa0;
+  --down: #a84300;
+  --warn: #7a4f00;
+  font-family: system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121417;
+    --text: #e6e8eb;
+    --muted: #a3abb5;
+    --up: #6cb4f0;
+    --down: #ff9f5a;
+    --warn: #f0c060;
+  }
+}
+body {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg);
+  color: var(--text);
+}
+.muted {
+  color: var(--muted);
+}
+.ok {
+  color: var(--up);
+}
+.fail {
+  color: var(--down);
+}
+table {
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: left;
+  padding: 2px 8px 2px 0;
+}
+/* Step 4.3: Kite status bar (FRONTEND_DESIGN 4.1). Colour is a hint; the text says the state. */
+.statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  border-left: 4px solid var(--muted);
+}
+.statusbar p {
+  margin: 0;
+  flex: 1 1 200px;
+}
+.statusbar-connected {
+  border-left-color: var(--up);
+}
+.statusbar-expired,
+.statusbar-error {
+  border-left-color: var(--down);
+}
+.statusbar-connecting {
+  border-left-color: var(--warn);
+}

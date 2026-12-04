@@ -1,0 +1,5 @@
+An email address change was requested
+
+Someone signed in to your Option Chain Learning Tool account asked to change its email address. Nothing changes until the new address is confirmed.
+
+If this was not you, reset your password and sign out all devices.

@@ -1,0 +1,286 @@
+COPILOT VERIFICATION PROMPTS - Option Chain Learning Tool
+(steps 2.1 to 4.2 of KITE_OPTIONS_SPRINGBOOT_REACT_PROMPTS)
+==========================================================================
+
+HOW TO USE (zaroor padho)
+- Code abhi sirf Step 4.2 tak bana hai. Phase 0-1 sirf documents the; 4.3 aur uske
+  baad abhi baaki hai.
+- Code do branches mein hai: "frontend" (extension/, packages/) aur "backend"
+  (backend/). Dono ko alag folder mein download karo, aur VS Code mein ek hi
+  workspace mein kholo (File -> Add Folder to Workspace). Warna Copilot ko aadha
+  code hi dikhega.
+- Copilot Chat ko Agent/Ask mode mein "@workspace" ke saath use karo.
+- Har prompt alag message mein bhejo. Har jawab ek file (jaise verify-report.md)
+  mein save karte jao.
+- Copilot ko code BADALNE mat do - sirf verify karwana hai.
+
+==========================================================================
+PROMPT 0 - Pehle ye context do (sirf ek baar)
+==========================================================================
+@workspace You are reviewing an existing project. DO NOT change any code - only verify and report.
+The workspace has two folders: the "frontend" branch (extension/, packages/) and the "backend"
+branch (backend/). Both contain the same docs/ folder.
+Read first: CLAUDE.md, docs/DEVELOPMENT_PROGRESS.md, docs/DECISIONS.md (ADR-001..040).
+Steps 2.1 to 4.2 of the original prompt pack were implemented. These are INTENTIONAL and must
+NOT be reported as missing:
+- Steps 3.6 (Google sign-in) and 3.7 (TOTP 2FA) skipped: owner decision U-6 "later".
+- Spotless (google-java-format) instead of Checkstyle (ADR-025).
+- Integration tests (*IT.java) and the account e2e need Docker and run in GitHub Actions only.
+- Display-name editing (PATCH /me) and GET /legal/versions not built yet (approved, later).
+- Production API URL is a placeholder (https://api.optionchain.invalid).
+- Security review Mediums F-B2, F-B3, F-B12 are open by decision (docs/SECURITY_REVIEW_AUTH.md).
+For every check answer: PASS / PARTIAL / MISSING, with the file path and line as evidence.
+Never guess: if you cannot find it, say "not found" and where you looked.
+Reply "ready" when you have read the docs.
+
+==========================================================================
+PROMPT 1 - Step 2.1 Monorepo and tooling
+==========================================================================
+@workspace Verify Step 2.1 (monorepo scaffold). Check:
+1. Layout: extension/, packages/analytics/, packages/shared/, backend/, docs/, scripts/.
+2. pnpm workspace with EXACT versions (no ^ or ~) in every package.json, committed
+   pnpm-lock.yaml, .nvmrc present.
+3. TypeScript strict base config; ESLint + Prettier + .editorconfig configured.
+4. backend/: Maven wrapper (mvnw), Java 21 enforced by maven-enforcer, Spring Boot 3.x parent,
+   Spotless wired into the build.
+5. .gitignore covers node_modules, target, dist, .env*, *.key; .env.example has names only
+   (no real values); a gitleaks pre-commit hook exists (scripts/hooks, scripts/install-hooks.sh).
+6. Root README describes the layout and how to run.
+Table: check | PASS/PARTIAL/MISSING | evidence.
+
+==========================================================================
+PROMPT 2 - Step 2.2 Extension skeleton
+==========================================================================
+@workspace Verify Step 2.2 (MV3 extension skeleton) in the frontend folder:
+1. extension/vite.config.ts + manifest.config.ts produce: service worker, side panel (React),
+   popup, options, offscreen page, an (empty) content script, and one Web Worker.
+2. Permissions are exactly sidePanel, offscreen, storage, identity, alarms. Host permissions:
+   only the Kite API origin plus the backend API origin; kite.zerodha.com ONLY behind the
+   OCL_KITE_CONTENT_SCRIPT flag. Every entry is justified in docs/PERMISSIONS_JUSTIFICATION.md.
+3. Strict CSP (no unsafe-inline/unsafe-eval, no remote code); stable dev ID through the
+   manifest "key" (extension/config/), documented.
+4. Bundle-scan script (scripts/scan-bundle.mjs) fails on mock markers and localhost URLs in
+   production output.
+5. Typed ping round-trip side panel -> service worker -> offscreen -> worker, plus a
+   Playwright test asserting it (extension/e2e/round-trip.spec.ts).
+List anything missing or weaker than described.
+
+==========================================================================
+PROMPT 3 - Step 2.3 Core libraries + vault
+==========================================================================
+@workspace Verify Step 2.3 (extension core libraries):
+1. Message bus (extension/src/core/bus, packages/shared/src/bus): zod-validated payloads,
+   sender validation (context + extension id), request/response with timeout, AppError channel;
+   tests for malformed and spoofed messages.
+2. Logger + redaction (packages/shared/src/logger): password, token, secret, apikey,
+   authorization - case-insensitive and nested; tests prove it.
+3. IndexedDB wrapper with versioned migrations and an upgrade-path test.
+4. Typed chrome.storage wrapper (session/local) with tests.
+5. Vault (extension/src/core/vault): createVault, unlock, lock, autoLock, changePassphrase,
+   wipe, getSecret and putSecret methods. Crypto: AES-GCM with a 256-bit key, PBKDF2-SHA-256,
+   at least 600,000 iterations (enforced
+   floor), unique salt, new IV every time. Tests: wrong passphrase, tampered ciphertext,
+   salt uniqueness, iteration count, no plaintext in storage.
+6. AppError has code, userMessage, safeDetails, cause.
+7. No file under extension/src/core imports React or uses the DOM.
+Answer per item with evidence.
+
+==========================================================================
+PROMPT 4 - Step 2.4 Backend skeleton
+==========================================================================
+@workspace Verify Step 2.4 (Spring Boot skeleton) in backend/:
+1. Dependencies: web, validation, security, data-jpa, flyway, mysql driver, actuator, mail,
+   springdoc, testcontainers (test scope). Versions from the Boot BOM; others pinned and
+   listed in docs/DEPENDENCIES.md.
+2. Packages under com.theuns.optionchain: config, web (controllers, advice), service, repo,
+   domain, security, email, common.
+3. application.yml + local/test/prod profiles; @ConfigurationProperties + @Validated so
+   startup fails on missing required values.
+4. Logback JSON + redaction maskers + request-id MDC filter, with a redaction test.
+5. Global exception handler returning problem+json (RFC 9457) with a fixed error-type catalogue.
+6. Stateless security chain: everything denied/authenticated except health/readiness and the
+   public auth endpoints; security headers; CORS only for the configured extension origins.
+7. Flyway V1__baseline.sql; tests: context loads, health endpoints, a Testcontainers MySQL test.
+Answer per item with evidence.
+
+==========================================================================
+PROMPT 5 - Steps 2.5 / 2.6 / 2.7 Local env, CI, review
+==========================================================================
+@workspace Verify Steps 2.5-2.7:
+2.5: backend/docker-compose.yml with a pinned mysql:8.4.x tag (utf8mb4, healthcheck) and
+     mailpit; Makefile targets up, down, be-run, be-test, fe-dev, fe-build, fe-test, e2e,
+     e2e-account, lint-all, migrate; a local-only seed user; docs/LOCAL_SETUP.md for
+     Windows, Mac and Linux.
+2.6: .github/workflows: frontend.yml (frozen install, lint, typecheck, unit, build, bundle scan,
+     audit, account e2e), backend.yml (mvnw verify with Testcontainers, OWASP dependency-check
+     failing at CVSS >= 7), secret-scan.yml (gitleaks); caching; actions pinned by commit SHA;
+     no deploy; the suppression process documented in docs/CI.md.
+2.7: rule A1 guard test (backend A1GuardTest) exists; bundle-scan proven; docs record the
+     review result.
+Answer per item with evidence; flag anything that would make CI fail.
+
+==========================================================================
+PROMPT 6 - Step 3.1 Schema
+==========================================================================
+@workspace Verify Step 3.1 (auth schema) in backend/src/main/resources/db/migration:
+1. Migrations for users, consents, email_verification_tokens, password_reset_tokens,
+   refresh_tokens, security_events (and V8 deletion_requests). Exact MySQL types, DATETIME(6)
+   UTC, email collation decision applied, an index for every lookup, FK cascade rules.
+2. Entities + repositories; auth-critical lookups (user by email, refresh token by hash,
+   family revocation) are explicit @Query methods.
+3. Testcontainers repository ITs: uniqueness, cascades, index-backed lookups.
+4. No migration was edited after being merged (scripts/check-migrations.sh in CI).
+Answer per item with evidence.
+
+==========================================================================
+PROMPT 7 - Step 3.2 Register + verify email
+==========================================================================
+@workspace Verify Step 3.2:
+1. POST /api/v1/auth/register: @Valid DTO, password policy (12-128, deny-list, not containing
+   the email), Argon2 encoder, consent rows, the SAME response whether the email exists or not,
+   comparable timing (a test for it), per-IP rate limit (429 + Retry-After), REGISTERED event.
+2. EmailService interface + SMTP implementation + HTML and text templates; local profile uses Mailpit.
+3. POST /auth/verify-email (only the hash stored, single use, expiry) and
+   POST /auth/resend-verification (rate limited, anti-enumeration).
+4. Tests: success, duplicate email gives the same response, weak password, expired and reused
+   token, 429, and an IT that reads the mail through the Mailpit API.
+Answer per item with evidence.
+
+==========================================================================
+PROMPT 8 - Step 3.3 Login, JWT, refresh
+==========================================================================
+@workspace Verify Step 3.3:
+1. POST /auth/login: one identical error for unknown email and wrong password (same timing:
+   dummy hash), unverified-email branch, per-IP limit, progressive lockout + event + mail.
+2. JwtService: ES256, kid header, keys from config, short TTL; rotation documented in docs/RUNBOOK.md.
+3. Refresh tokens: 256-bit opaque, only the SHA-256 hash stored, rotated on every /auth/refresh,
+   reuse revokes the whole family + event + notice mail.
+4. /auth/refresh, /auth/logout, /auth/logout-all, GET /me; resource-server JWT filter;
+   @EnableMethodSecurity.
+5. Tests: wrong password, locked account, rotation chain of 3, old-token reuse kills the family,
+   expired access token gives 401 problem+json, logout-all kills every session.
+Answer per item with evidence.
+
+==========================================================================
+PROMPT 9 - Steps 3.4 / 3.5 Password, email, sessions, deletion, export
+==========================================================================
+@workspace Verify Steps 3.4 and 3.5:
+3.4: forgot-password (same answer either way, rate limited, hashed single-use token of 30-60
+     min, mail); reset-password revokes ALL sessions + event + notice; PATCH /account/password
+     needs the current password, revokes other sessions and keeps the current one; change email
+     verifies the NEW address first, notifies the OLD one, a taken address gives no hint;
+     tests incl. token replay.
+3.5: GET /account/sessions (device, created, lastUsed, current); DELETE /account/sessions/{id}
+     only for own sessions (another user's id gives 404); GET /account/security-events paged,
+     newest first; POST /account/delete with password, 7-day grace period, @Scheduled job with
+     FOR UPDATE SKIP LOCKED; GET /account/export with all user rows and no secrets;
+     explicit "user A cannot touch user B" tests.
+Answer per item with evidence.
+
+==========================================================================
+PROMPT 10 - Step 3.8 Extension account UI
+==========================================================================
+@workspace Verify Step 3.8 in the frontend folder:
+1. API client (extension/src/core/api): base URL from build config (OCL_API_BASE_URL),
+   Authorization header, single-flight refresh on 401 with a race test, clean logout when
+   refresh fails, zod-validated responses, problem+json mapped to AppError.
+2. Token storage as in AUTH_DESIGN 6: access token in memory + chrome.storage.session, refresh
+   token in chrome.storage.local; tokens never sent over the message bus to UI pages.
+3. Screens (extension/src/sidepanel/account): Welcome, Register, Verify notice + resend,
+   Login, Forgot, Reset (deep link), Account (profile, password, email, sessions + revoke,
+   security events, export, delete). React Hook Form + zod; accessible errors; busy states;
+   a test proving passwords are never logged.
+4. Component tests + Playwright extension/e2e/account.spec.ts (register -> Mailpit link ->
+   verify -> login -> sessions -> logout) and its CI job.
+Answer per item with evidence.
+
+==========================================================================
+PROMPT 11 - Step 3.9 Security review
+==========================================================================
+@workspace Verify Step 3.9: docs/SECURITY_REVIEW_AUTH.md exists, covers ASVS L2 V2/V3/V4 and
+OWASP API Top 10 (enumeration, brute force, token leaks in logs/URLs, IDOR, CORS, timing,
+mass assignment, refresh race), lists no open Critical/High, and every "Fixed" row names a
+test that really exists in the code. Check especially:
+- PendingLinks.invalidateAll is called on password reset, password change, logout-all and
+  deletion.
+- TokenVersionValidator reloads when a token has a newer version.
+- cancel-deletion keeps failed-login events (noRollbackFor).
+- IPv6 rate-limit keys are grouped per /64.
+- On the extension side: logout-all only clears tokens on success, and the token store writes
+  the refresh token first.
+Then do your OWN quick scan for anything Critical/High that the review missed.
+
+==========================================================================
+PROMPT 12 - Step 4.1 Kite wizard
+==========================================================================
+@workspace Verify Step 4.1 (extension/src/sidepanel/kite, extension/src/config/kiteConfig.ts):
+1. Step 1 explains Kite Connect; the plan price comes FROM CONFIG (no hard-coded "Rs 500" in any
+   UI file) with a "verify on Zerodha's site" link.
+2. Step 2 shows chrome.identity.getRedirectURL() with a Copy button.
+3. Step 3: API key + secret, format validation only, secret masked with show/hide, paste allowed.
+4. Step 4: passphrase with a strength meter, minimum length, "cannot be recovered" warning +
+   confirmation.
+5. Step 5 saves to the vault in the service worker with no network call, and confirms that
+   nothing left the browser.
+6. Component tests per step + validation (extension/test/sidepanel/kiteWizard.test.tsx,
+   extension/test/kite/kiteSetup.test.ts).
+Answer per item with evidence.
+
+==========================================================================
+PROMPT 13 - Step 4.2 Kite login
+==========================================================================
+@workspace Verify Step 4.2 (extension/src/core/kite, extension/src/sidepanel/kite/KiteSection.tsx):
+1. "Connect Kite": unlock vault if locked -> launchWebAuthFlow with
+   https://kite.zerodha.com/connect/login?v=3&api_key=... and a one-time state -> redirect checks
+   (our redirect URL, status=success, request_token, state equal, fresh and single-use) ->
+   checksum = SHA-256 hex of api_key + request_token + api_secret via WebCrypto ->
+   POST https://api.kite.trade/session/token as a form with header X-Kite-Version: 3 ->
+   GET /user/profile with "Authorization: token api_key:access_token" -> store only
+   {v, accessToken, apiKey, kiteUserId, loginAt} in chrome.storage.session -> show the masked
+   user id. enctoken/public_token/email must never be stored.
+2. Tests use ONLY the local mock (extension/test/kite/mockKiteServer.ts): success, wrong secret,
+   user cancels, malformed redirect, status=error, network failure. Confirm no test or source
+   file calls real api.kite.trade.
+3. docs/MANUAL_KITE_TEST.md exists with clear owner steps and no secrets.
+Answer per item with evidence.
+
+==========================================================================
+PROMPT 14 - Pure project ke hard rules (sabse important)
+==========================================================================
+@workspace Check the hard rules from CLAUDE.md across BOTH folders and report every violation
+with file:line:
+A1 - No backend endpoint, DTO, table or log accepts/stores Kite or Gemini keys, tokens or
+     market data; the extension never sends them to our backend.
+A2 - Kite enctoken is never read or stored.
+A3 - No code places, modifies or cancels orders (search for /orders, place_order, etc.).
+F7 - No passwords, tokens or secrets in logs (console, logger, Logback).
+W8 - Every dependency version is exact (no ^, ~, latest, RELEASE) and listed in docs/DEPENDENCIES.md.
+Secrets - No real keys, tokens or passwords committed (only clearly fake test values).
+Tests - Every test file referenced in docs/DEVELOPMENT_PROGRESS.md "Test results history"
+        actually exists.
+Give a final summary: what is fully OK, what is PARTIAL, what is MISSING.
+
+==========================================================================
+PROMPT 15 (optional) - Phase 0 aur Phase 1 ke documents
+==========================================================================
+@workspace Check that every document promised in the prompt pack for Phase 0 and Phase 1
+exists in docs/ and is not empty: PROJECT_ANALYSIS, EXTERNAL_FACTS, REQUIREMENT_ANALYSIS,
+SECURITY_ANALYSIS, COMPLIANCE_ANALYSIS, GAP_ANALYSIS, DEVELOPMENT_ROADMAP, SYSTEM_DESIGN,
+DECISIONS, AUTH_DESIGN, DATA_DESIGN, KITE_INTEGRATION_DESIGN, ANALYTICS_DESIGN, AI_DESIGN,
+FRONTEND_DESIGN, API_CONTRACTS, IMPLEMENTATION_PLAN, TEST_STRATEGY. Report missing or empty ones.
+
+==========================================================================
+TIPS
+==========================================================================
+- Copilot kuch "MISSING" bole to pehle khud us file ko kholke dekh lo. Copilot
+  kabhi-kabhi file dhoondh nahi paata aur galat bol deta hai. Use bolo: "show me
+  the exact file and line you checked".
+- Tests khud chala kar bhi dekh sakte ho (local machine par Docker ho to sab tests
+  chalenge):
+    frontend folder:  pnpm install --frozen-lockfile  phir  pnpm test
+    backend folder:   ./mvnw -B verify          (Docker chahiye)
+                      ./mvnw -B verify -DskipITs (bina Docker)
+- Jo cheez sach mein missing ya galat nikle, uski list bana lo. Agli Claude Code
+  chat mein RESUME message ke saath woh list bhi paste kar dena; wahan fix karwa
+  lenge. Copilot se code mat badalwana, warna dono branches ka sync aur docs bigad
+  sakte hain.

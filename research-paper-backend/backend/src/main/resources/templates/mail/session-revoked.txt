@@ -1,0 +1,6 @@
+We signed out a device for your safety
+
+An old sign-in token of your Option Chain Learning Tool account was used again, which can mean it
+was copied. We signed that device out. Sign in again on your devices.
+
+If you did not expect this, change your password and review your active sessions.

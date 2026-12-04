@@ -1,0 +1,4 @@
+{
+  "//": "Reviewed JS audit suppressions (docs/CI.md section 4). Every entry needs all fields; expired entries fail CI.",
+  "suppressions": []
+}

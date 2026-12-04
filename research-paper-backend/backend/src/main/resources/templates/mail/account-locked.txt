@@ -1,0 +1,7 @@
+Several failed sign-in attempts
+
+There were several failed attempts to sign in to your Option Chain Learning Tool account. Sign-in
+for this account is paused for a short time; it starts working again automatically.
+
+If this was you, wait a little and try again, or reset your password. If it was not you, consider
+changing your password.

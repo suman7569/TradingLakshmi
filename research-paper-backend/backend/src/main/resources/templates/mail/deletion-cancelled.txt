@@ -1,0 +1,5 @@
+Your account deletion was cancelled
+
+The deletion of your Option Chain Learning Tool account was cancelled. You can sign in again as usual.
+
+If this was not you, reset your password now.

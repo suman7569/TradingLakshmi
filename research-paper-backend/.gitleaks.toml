@@ -1,0 +1,17 @@
+# gitleaks configuration (Step 2.1, ADR-026). Extends the built-in rule set.
+title = "option-chain-learning-tool"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documentation placeholders that are not secrets"
+paths = [
+  '''(^|/)\.env\.example$''',
+]
+regexes = [
+  '''FAKE_KEY_FOR_ERROR_SHAPE_TEST''',
+  # Extension PUBLIC key (manifest "key", extension/config/dev-extension-key.pub.b64) -
+  # public by design; it only fixes the extension ID (PERMISSIONS_JUSTIFICATION 5).
+  '''MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA59S/gpasUlhwYgSiVhWkQaVy4''',
+]

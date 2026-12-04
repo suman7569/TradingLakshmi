@@ -1,0 +1,38 @@
+{
+  "name": "@ocl/extension",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Chrome MV3 extension (side panel, popup, options, service worker, offscreen)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode development",
+    "build": "vite build --mode production",
+    "build:dev": "vite build --mode development",
+    "scan": "node ../scripts/scan-bundle.mjs dist",
+    "typecheck": "tsc -p tsconfig.json && tsc -p src/tsconfig.json && tsc -p src/core/tsconfig.json && tsc -p src/workers/tsconfig.json && tsc -p test/tsconfig.json && tsc -p e2e/tsconfig.json",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "7.0.6",
+    "@ocl/shared": "workspace:*",
+    "idb": "8.0.4",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-hook-form": "7.92.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "3.0.0",
+    "@playwright/test": "1.63.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.10",
+    "@types/chrome": "0.3.7",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "6.3.0",
+    "fake-indexeddb": "6.2.8",
+    "jsdom": "31.0.1",
+    "vite": "8.3.8"
+  }
+}

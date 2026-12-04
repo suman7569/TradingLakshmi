@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+node_modules
+dist
+coverage
+docs
+backend
+CLAUDE.md
+*.md
+dist-dev
+dist-kite-mock
+test-results
+playwright-report

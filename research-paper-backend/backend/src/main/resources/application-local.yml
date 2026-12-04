@@ -1,0 +1,32 @@
+# Local development profile. The MySQL database must already exist; supply its password via DB_PASSWORD.
+spring:
+  application:
+    name: loginregister
+  datasource:
+    url: jdbc:mysql://localhost:3306/optionchain?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:Suman@12345}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    show-sql: true
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+
+springdoc:
+  api-docs:
+    enabled: true
+
+app:
+  api-base-url: ${API_BASE_URL:http://localhost:8080}
+  cors:
+    # Dev extension id from extension/config/dev-extension-key.pub.b64 (PERMISSIONS_JUSTIFICATION 5).
+    allowed-origins: ${EXTENSION_ORIGINS:chrome-extension://meifdjhfogjajeieamkoadpeigcaglpp}
+  mail:
+    from: ${MAIL_FROM:no-reply@localhost}
+  auth:
+    access-token:
+      ephemeral-key-allowed: true # LOCAL ONLY: generated key if JWT_KEYS is empty (tokens die on restart)
+  legal:
+    terms-version: ${TERMS_VERSION:local-terms-v1}
+    privacy-version: ${PRIVACY_VERSION:local-privacy-v1}

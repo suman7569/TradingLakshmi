@@ -1,0 +1,9 @@
+{
+  "//": "Non-UI core libraries (Step 2.3): checked WITHOUT the DOM lib, so any DOM use fails to compile.",
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "WebWorker"],
+    "types": ["chrome"]
+  },
+  "include": ["."]
+}

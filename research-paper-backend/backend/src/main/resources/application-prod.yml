@@ -1,0 +1,17 @@
+# Production. No defaults: API_BASE_URL, EXTENSION_ORIGINS, MAIL_FROM, DB_URL, DB_USERNAME and
+# DB_PASSWORD must be set, otherwise startup fails (AppProperties validation / datasource).
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+app:
+  api-base-url: ${API_BASE_URL}
+  cors:
+    allowed-origins: ${EXTENSION_ORIGINS}
+  mail:
+    from: ${MAIL_FROM}
+  legal:
+    terms-version: ${TERMS_VERSION}
+    privacy-version: ${PRIVACY_VERSION}

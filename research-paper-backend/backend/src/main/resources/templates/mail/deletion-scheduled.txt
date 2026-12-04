@@ -1,0 +1,7 @@
+Your account will be deleted
+
+You asked to delete your Option Chain Learning Tool account. It will be deleted permanently on {{effectiveAt}}. All devices were signed out.
+
+Changed your mind? Open the extension, choose "Cancel deletion" on the sign-in screen and enter your email and password before that date.
+
+Data kept only in the extension on your computer (settings, journal, Kite and Gemini keys) is not affected - you can clear it in the extension.

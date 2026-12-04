@@ -1,0 +1,4 @@
+body { font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; margin: 0; }
+main { max-width: 32rem; margin: 3rem auto; padding: 0 1rem; }
+button { font-size: 1rem; padding: 0.6rem 1.2rem; cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.6; }

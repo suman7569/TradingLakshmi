@@ -1,0 +1,4 @@
+# pnpm workspaces (ADR-024). Backend (Maven) is on the backend branch and is not a pnpm package.
+packages:
+  - extension
+  - packages/*

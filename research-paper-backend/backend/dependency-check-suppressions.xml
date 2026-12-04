@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP dependency-check suppressions (Step 2.6). Process: docs/CI.md section 4.
+  Every <suppress> MUST have:
+    - an `until` attribute (expiry date, max 90 days ahead) - an expired entry stops suppressing,
+      so the finding fails CI again and gets re-reviewed;
+    - <notes> with: CVE id, why it does not apply / mitigation, who approved, approval date;
+    - the narrowest match possible (packageUrl regex for ONE artifact + ONE cve), never a wildcard.
+  Example (do not copy blindly):
+  <suppress until="2027-02-28Z">
+    <notes>CVE-2026-00000: only exploitable via feature X, which we do not use (see code ref).
+           Approved by owner 2026-11-29.</notes>
+    <packageUrl regex="true">^pkg:maven/org\.example/example-lib@.*$</packageUrl>
+    <cve>CVE-2026-00000</cve>
+  </suppress>
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+</suppressions>

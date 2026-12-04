@@ -1,0 +1,80 @@
+# Backend CI (Step 2.6, TEST_STRATEGY 6). Runs for the `backend` branch (backend/, Maven).
+# Same file on both branches; the branch filter decides where it runs. No deploy.
+name: backend
+
+on:
+  push:
+    branches: [backend]
+  pull_request:
+    branches: [backend]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  verify:
+    name: mvnw verify (unit, web slice, Testcontainers MySQL)
+    # GitHub-hosted Ubuntu runners include a running Docker daemon, which Testcontainers
+    # needs (docs/CI.md section 3). Self-hosted runners must provide Docker too.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the migration-edit check compares with the previous state
+      - name: Merged migrations unchanged (CLAUDE.md B3)
+        working-directory: .
+        run: scripts/check-migrations.sh "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || 'HEAD' }}"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Cache Maven wrapper distribution
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Docker available for Testcontainers
+        run: docker info --format '{{.ServerVersion}}'
+      - run: ./mvnw -B verify
+
+  dependency-check:
+    name: OWASP dependency-check (fail on CVSS >= 7)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      # A new cache entry is saved per run (key = run id) and the newest is restored, so the NVD
+      # data only needs an incremental update each run.
+      - name: Cache vulnerability database
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: dependency-check-data-${{ github.run_id }}
+          restore-keys: dependency-check-data-
+      # NVD_API_KEY: repository secret (free key from nvd.nist.gov). Without it the NVD download
+      # is heavily rate-limited and can take hours. Never printed (docs/CI.md section 2).
+      - run: ./mvnw -B -DskipTests dependency-check:check
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}

@@ -1,0 +1,1206 @@
+openapi: 3.1.0
+# DRAFT (Step 1.7, 2026-11-29) - design-first contract. Source of truth for DTO
+# shapes until code exists; later the springdoc-generated spec is compared with
+# this file in a contract test. See docs/API_CONTRACTS.md.
+# Rule A1: no schema here may carry Kite or Gemini keys, tokens, prompts or
+# market data. Every request schema sets additionalProperties: false.
+info:
+  title: Option Chain Learning Tool - Account API
+  version: 1.0.0-draft
+  description: >
+    User accounts and user-owned, non-market data only (CLAUDE.md A1).
+    All errors are application/problem+json (RFC 9457). Times are ISO 8601 UTC.
+    Rate limits (x-rate-limits) are defaults from config (ADR-018, A5).
+servers:
+  - url: "{apiBaseUrl}/api/v1"
+    variables:
+      apiBaseUrl:
+        default: https://api.example.invalid
+        description: Placeholder - hosting is U-11.
+tags:
+  - name: auth
+  - name: account
+  - name: mfa
+  - name: sync
+  - name: legal
+security:
+  - bearerAuth: []
+
+paths:
+  /legal/versions:
+    get:
+      tags: [legal]
+      operationId: getLegalVersions
+      summary: Current terms and privacy versions (needed before register / consent)
+      security: []
+      x-rate-limits: [{ key: ip, limit: "60/minute" }]
+      x-status: proposed
+      responses:
+        "200":
+          description: Current versions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LegalVersionsResponse" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      security: []
+      x-rate-limits: [{ key: ip, limit: "5/hour" }, { key: email, limit: "3/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "202": { $ref: "#/components/responses/CheckEmail" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "409": { $ref: "#/components/responses/ConsentVersionOutdated" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /auth/verify-email:
+    post:
+      tags: [auth]
+      operationId: verifyEmail
+      security: []
+      x-rate-limits: [{ key: ip, limit: "20/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TokenRequest" }
+      responses:
+        "200":
+          description: Verified (also for an idempotent retry of the same token)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusResponse" }
+        "400": { $ref: "#/components/responses/TokenInvalid" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/resend-verification:
+    post:
+      tags: [auth]
+      operationId: resendVerification
+      security: []
+      x-rate-limits: [{ key: ip, limit: "10/hour" }, { key: email, limit: "3/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailRequest" }
+      responses:
+        "202": { $ref: "#/components/responses/CheckEmail" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      security: []
+      x-rate-limits: [{ key: ip, limit: "20/minute" }, { key: email, limit: "progressive lockout (AUTH_DESIGN 4)" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Tokens, or an MFA challenge
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/TokenResponse" }
+                  - { $ref: "#/components/schemas/MfaRequiredResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/InvalidCredentials" }
+        "403":
+          description: email-not-verified or account-deletion-pending
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/mfa/verify:
+    post:
+      tags: [auth, mfa]
+      operationId: verifyMfa
+      security: []
+      x-rate-limits: [{ key: challenge, limit: "5 attempts" }, { key: ip, limit: "20/minute" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MfaVerifyRequest" }
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401":
+          description: mfa-invalid or mfa-challenge-expired
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/google:
+    post:
+      tags: [auth]
+      operationId: signInWithGoogle
+      security: []
+      x-rate-limits: [{ key: ip, limit: "20/minute" }]
+      x-release: optional (U-6)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GoogleSignInRequest" }
+      responses:
+        "200":
+          description: Tokens, or an MFA challenge
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/TokenResponse" }
+                  - { $ref: "#/components/schemas/MfaRequiredResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401":
+          description: google-token-invalid
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: account-link-required or consent-version-outdated
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshTokens
+      security: []
+      x-rate-limits: [{ key: refresh-family, limit: "10/minute" }, { key: ip, limit: "60/minute" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "200":
+          description: New token pair (rotated)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401":
+          description: refresh-token-invalid or refresh-token-reused
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/reauth:
+    post:
+      tags: [auth]
+      operationId: reauthenticate
+      summary: Recent authentication for export and sensitive actions (U-27)
+      x-status: proposed (U-27)
+      x-rate-limits: [{ key: user, limit: "10/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReauthRequest" }
+      responses:
+        "200":
+          description: Fresh token pair with new auth_time
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/InvalidCredentials" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/cancel-deletion:
+    post:
+      tags: [auth]
+      operationId: cancelDeletion
+      summary: Cancel a pending deletion (GRACE_PERIOD mode only, AUTH_DESIGN 10)
+      security: []
+      x-status: proposed
+      x-rate-limits: [{ key: ip, limit: "20/minute" }, { key: email, limit: "progressive lockout" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CancelDeletionRequest" }
+      responses:
+        "200":
+          description: Deletion cancelled; account active again
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusResponse" }
+        "401": { $ref: "#/components/responses/InvalidCredentials" }
+        "409":
+          description: deletion-not-pending
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      x-rate-limits: [{ key: user, limit: "120/minute" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "204": { description: Family revoked (also for an unknown refresh token) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/logout-all:
+    post:
+      tags: [auth]
+      operationId: logoutAll
+      x-rate-limits: [{ key: user, limit: "120/minute" }]
+      responses:
+        "204": { description: "All families revoked, token_version incremented" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/forgot-password:
+    post:
+      tags: [auth]
+      operationId: forgotPassword
+      security: []
+      x-rate-limits: [{ key: ip, limit: "10/hour" }, { key: email, limit: "3/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailRequest" }
+      responses:
+        "202": { $ref: "#/components/responses/CheckEmail" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/reset-password:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      security: []
+      x-rate-limits: [{ key: ip, limit: "20/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResetPasswordRequest" }
+      responses:
+        "204": { description: "Password changed; all sessions revoked" }
+        "400":
+          description: token-invalid or validation-failed
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /me:
+    get:
+      tags: [account]
+      operationId: getMe
+      x-rate-limits: [{ key: user, limit: "120/minute" }]
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    patch:
+      tags: [account]
+      operationId: updateProfile
+      summary: Update display name (ACC-12)
+      x-status: proposed
+      x-rate-limits: [{ key: user, limit: "120/minute" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateProfileRequest" }
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /account/password:
+    patch:
+      tags: [account]
+      operationId: changePassword
+      x-rate-limits: [{ key: user, limit: "10/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        "204": { description: "Changed; other sessions revoked; token_version incremented" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401":
+          description: invalid-credentials or mfa-invalid
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /account/email:
+    patch:
+      tags: [account]
+      operationId: changeEmail
+      x-rate-limits: [{ key: user, limit: "5/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangeEmailRequest" }
+      responses:
+        "202": { $ref: "#/components/responses/CheckEmail" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401":
+          description: invalid-credentials or mfa-invalid
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /account/email/confirm:
+    post:
+      tags: [account]
+      operationId: confirmEmailChange
+      security: []
+      x-rate-limits: [{ key: ip, limit: "20/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TokenRequest" }
+      responses:
+        "200":
+          description: Email changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusResponse" }
+        "400": { $ref: "#/components/responses/TokenInvalid" }
+        "409":
+          description: email-unavailable
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /account/consents:
+    post:
+      tags: [account, legal]
+      operationId: acceptConsents
+      summary: Accept new terms/privacy versions (ACC-17 re-consent)
+      x-status: proposed
+      x-rate-limits: [{ key: user, limit: "20/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConsentRequest" }
+      responses:
+        "204": { description: Consent rows appended }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/ConsentVersionOutdated" }
+
+  /account/sessions:
+    get:
+      tags: [account]
+      operationId: listSessions
+      x-rate-limits: [{ key: user, limit: "120/minute" }]
+      responses:
+        "200":
+          description: Active sessions (refresh-token families)
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items: { $ref: "#/components/schemas/SessionDto" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /account/sessions/{id}:
+    delete:
+      tags: [account]
+      operationId: revokeSession
+      x-rate-limits: [{ key: user, limit: "120/minute" }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { $ref: "#/components/schemas/PublicId" } }
+      responses:
+        "204": { description: Revoked }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /account/security-events:
+    get:
+      tags: [account]
+      operationId: listSecurityEvents
+      x-rate-limits: [{ key: user, limit: "120/minute" }]
+      parameters:
+        - { name: cursor, in: query, required: false, schema: { type: string, maxLength: 200 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200":
+          description: Page of events, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityEventPage" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /account/delete:
+    post:
+      tags: [account]
+      operationId: deleteAccount
+      x-rate-limits: [{ key: user, limit: "5/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeleteAccountRequest" }
+      responses:
+        "202":
+          description: Deleted, or deletion scheduled (GRACE_PERIOD)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeleteAccountResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401":
+          description: invalid-credentials or mfa-invalid
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /account/export:
+    get:
+      tags: [account]
+      operationId: exportAccount
+      x-rate-limits: [{ key: user, limit: "1/hour" }]
+      responses:
+        "200":
+          description: Account export (attachment)
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              description: attachment; filename="account-export-<date>.json"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountExport" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: recent-auth-required
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /account/mfa/totp/setup:
+    post:
+      tags: [mfa]
+      operationId: setupTotp
+      x-release: optional (U-6)
+      x-rate-limits: [{ key: user, limit: "10/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordOnlyRequest" }
+      responses:
+        "200":
+          description: Secret for the authenticator app (render QR locally)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TotpSetupResponse" }
+        "401": { $ref: "#/components/responses/InvalidCredentials" }
+        "409":
+          description: mfa-already-enabled
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /account/mfa/totp/confirm:
+    post:
+      tags: [mfa]
+      operationId: confirmTotp
+      x-rate-limits: [{ key: user, limit: "10/minute" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CodeRequest" }
+      responses:
+        "200":
+          description: Enabled; recovery codes shown once
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecoveryCodesResponse" }
+        "400":
+          description: mfa-invalid
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /account/mfa/totp/disable:
+    post:
+      tags: [mfa]
+      operationId: disableTotp
+      x-rate-limits: [{ key: user, limit: "10/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DisableTotpRequest" }
+      responses:
+        "204": { description: Disabled }
+        "401":
+          description: invalid-credentials or mfa-invalid
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /account/link/google:
+    post:
+      tags: [account]
+      operationId: linkGoogle
+      x-release: optional (U-6)
+      x-rate-limits: [{ key: user, limit: "10/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LinkGoogleRequest" }
+      responses:
+        "204": { description: Linked }
+        "401": { $ref: "#/components/responses/InvalidCredentials" }
+        "409":
+          description: already-linked
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    delete:
+      tags: [account]
+      operationId: unlinkGoogle
+      x-status: proposed (GOOGLE_UNLINKED event exists, endpoint was missing)
+      x-rate-limits: [{ key: user, limit: "10/hour" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordOnlyRequest" }
+      responses:
+        "204": { description: Unlinked }
+        "401": { $ref: "#/components/responses/InvalidCredentials" }
+        "409":
+          description: last-sign-in-method (Google-only account without a password)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /account/preferences:
+    get:
+      tags: [sync]
+      operationId: getPreferences
+      x-status: proposed (ADV-05)
+      x-rate-limits: [{ key: user, limit: "120/minute" }]
+      responses:
+        "200":
+          description: Synced preferences (404 if never synced)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PreferencesDto" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [sync]
+      operationId: putPreferences
+      x-status: proposed (ADV-05)
+      x-rate-limits: [{ key: user, limit: "30/minute" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PreferencesDto" }
+      responses:
+        "200":
+          description: Stored; version incremented
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PreferencesDto" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/VersionConflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+    delete:
+      tags: [sync]
+      operationId: deletePreferences
+      summary: Turn sync off and delete the server copy (DATA_DESIGN 5.1)
+      x-status: proposed (ADV-05)
+      x-rate-limits: [{ key: user, limit: "30/minute" }]
+      responses:
+        "204": { description: Deleted (also if none existed) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /account/alert-rules:
+    get:
+      tags: [sync]
+      operationId: listAlertRules
+      x-status: proposed (ADV-03 sync; shape only, U-31)
+      x-rate-limits: [{ key: user, limit: "120/minute" }]
+      responses:
+        "200":
+          description: Alert rule shapes (no thresholds)
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items: { $ref: "#/components/schemas/AlertRuleDto" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /account/alert-rules/{id}:
+    put:
+      tags: [sync]
+      operationId: putAlertRule
+      x-status: proposed (U-31)
+      x-rate-limits: [{ key: user, limit: "60/minute" }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { $ref: "#/components/schemas/PublicId" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AlertRuleDto" }
+      responses:
+        "200":
+          description: Created or replaced
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertRuleDto" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/VersionConflict" }
+        "422":
+          description: limit-reached (max rules per user)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    delete:
+      tags: [sync]
+      operationId: deleteAlertRule
+      x-status: proposed (U-31)
+      x-rate-limits: [{ key: user, limit: "60/minute" }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { $ref: "#/components/schemas/PublicId" } }
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT (ES256, 15 min)
+
+  responses:
+    CheckEmail:
+      description: Accepted - identical response whether or not the email exists
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/StatusResponse" }
+    ValidationFailed:
+      description: validation-failed
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ConsentVersionOutdated:
+      description: consent-version-outdated (body includes current versions)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    TokenInvalid:
+      description: token-invalid (unknown, expired, used or superseded)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    InvalidCredentials:
+      description: invalid-credentials
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unauthorized:
+      description: unauthorized (missing, invalid or expired access token)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: not-found (also for resources of other users)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    VersionConflict:
+      description: version-conflict (optimistic lock; body has the server version)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    PayloadTooLarge:
+      description: payload-too-large
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    UnsupportedMediaType:
+      description: unsupported-media-type (Content-Type must be application/json)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    RateLimited:
+      description: rate-limited
+      headers:
+        Retry-After:
+          schema: { type: integer, minimum: 1 }
+          description: Seconds to wait
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    InternalError:
+      description: internal-error (correlation id only)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    PublicId:
+      type: string
+      format: uuid
+      description: UUIDv7 public id (ADR-016); never the internal BIGINT id
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+    Password:
+      type: string
+      minLength: 12
+      maxLength: 128
+      description: Length in Unicode code points after NFKC; policy values from config (AUTH_DESIGN 2)
+    TotpCode:
+      type: string
+      pattern: "^[0-9]{6}$"
+    RecoveryCode:
+      type: string
+      pattern: "^[A-Z2-7]{10}$"
+    OpaqueToken:
+      type: string
+      pattern: "^[A-Za-z0-9_-]{43}$"
+      description: 32 random bytes, base64url
+    RefreshToken:
+      type: string
+      pattern: "^rt_[A-Za-z0-9_-]{43}$"
+    DeviceLabel:
+      type: string
+      maxLength: 80
+      pattern: "^[^\\p{Cc}]*$"
+    DocVersion:
+      type: string
+      maxLength: 32
+      pattern: "^[A-Za-z0-9._-]{1,32}$"
+
+    Problem:
+      type: object
+      description: RFC 9457 problem details (+ correlationId, errors)
+      required: [type, title, status, correlationId]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: "https://<API_BASE_URL>/problems/<slug> - slugs in API_CONTRACTS.md section 3"
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        correlationId: { type: string, maxLength: 64 }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field: { type: string }
+              code: { type: string, description: "e.g. PASSWORD_TOO_SHORT, PASSWORD_COMMON, REQUIRED" }
+        currentVersions: { $ref: "#/components/schemas/LegalVersionsResponse" }
+        serverVersion: { type: integer, description: "for version-conflict" }
+
+    StatusResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [CHECK_EMAIL, VERIFIED, EMAIL_CHANGED, DELETION_CANCELLED]
+
+    LegalVersionsResponse:
+      type: object
+      required: [termsVersion, privacyVersion]
+      properties:
+        termsVersion: { $ref: "#/components/schemas/DocVersion" }
+        privacyVersion: { $ref: "#/components/schemas/DocVersion" }
+
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password, acceptedTermsVersion, acceptedPrivacyVersion]
+      properties:
+        email: { $ref: "#/components/schemas/Email" }
+        password: { $ref: "#/components/schemas/Password" }
+        displayName: { type: string, minLength: 1, maxLength: 64 }
+        acceptedTermsVersion: { $ref: "#/components/schemas/DocVersion" }
+        acceptedPrivacyVersion: { $ref: "#/components/schemas/DocVersion" }
+
+    TokenRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: { $ref: "#/components/schemas/OpaqueToken" }
+
+    EmailRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { $ref: "#/components/schemas/Email" }
+
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { $ref: "#/components/schemas/Email" }
+        password: { type: string, minLength: 1, maxLength: 128 }
+        deviceLabel: { $ref: "#/components/schemas/DeviceLabel" }
+
+    MfaVerifyRequest:
+      type: object
+      additionalProperties: false
+      required: [mfaToken]
+      properties:
+        mfaToken: { $ref: "#/components/schemas/OpaqueToken" }
+        code: { $ref: "#/components/schemas/TotpCode" }
+        recoveryCode: { $ref: "#/components/schemas/RecoveryCode" }
+      oneOf:
+        - required: [code]
+        - required: [recoveryCode]
+
+    GoogleSignInRequest:
+      type: object
+      additionalProperties: false
+      required: [idToken, nonce]
+      properties:
+        idToken: { type: string, maxLength: 4096 }
+        nonce: { type: string, minLength: 16, maxLength: 128 }
+        deviceLabel: { $ref: "#/components/schemas/DeviceLabel" }
+        acceptedTermsVersion: { $ref: "#/components/schemas/DocVersion" }
+        acceptedPrivacyVersion: { $ref: "#/components/schemas/DocVersion" }
+
+    RefreshRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken: { $ref: "#/components/schemas/RefreshToken" }
+
+    ReauthRequest:
+      type: object
+      additionalProperties: false
+      required: [currentPassword]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 128 }
+        totpCode: { $ref: "#/components/schemas/TotpCode" }
+
+    CancelDeletionRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { $ref: "#/components/schemas/Email" }
+        password: { type: string, minLength: 1, maxLength: 128 }
+
+    ResetPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [token, newPassword]
+      properties:
+        token: { $ref: "#/components/schemas/OpaqueToken" }
+        newPassword: { $ref: "#/components/schemas/Password" }
+
+    TokenResponse:
+      type: object
+      required: [accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt, tokenType, user]
+      properties:
+        accessToken: { type: string }
+        accessTokenExpiresAt: { type: string, format: date-time }
+        refreshToken: { $ref: "#/components/schemas/RefreshToken" }
+        refreshTokenExpiresAt: { type: string, format: date-time }
+        tokenType: { type: string, enum: [Bearer] }
+        user: { $ref: "#/components/schemas/UserSummary" }
+
+    MfaRequiredResponse:
+      type: object
+      required: [mfaRequired, mfaToken, expiresAt]
+      properties:
+        mfaRequired: { type: boolean, enum: [true] }
+        mfaToken: { $ref: "#/components/schemas/OpaqueToken" }
+        expiresAt: { type: string, format: date-time }
+
+    UserSummary:
+      type: object
+      required: [id, emailVerified, mfaEnabled]
+      properties:
+        id: { $ref: "#/components/schemas/PublicId" }
+        displayName: { type: [string, "null"], maxLength: 64 }
+        emailVerified: { type: boolean }
+        mfaEnabled: { type: boolean }
+
+    MeResponse:
+      type: object
+      required: [id, email, emailVerified, mfaEnabled, createdAt, linkedProviders]
+      properties:
+        id: { $ref: "#/components/schemas/PublicId" }
+        email: { $ref: "#/components/schemas/Email" }
+        displayName: { type: [string, "null"], maxLength: 64 }
+        emailVerified: { type: boolean }
+        mfaEnabled: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        linkedProviders:
+          type: array
+          items: { type: string, enum: [GOOGLE] }
+
+    UpdateProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [displayName]
+      properties:
+        displayName: { type: [string, "null"], minLength: 1, maxLength: 64 }
+
+    ChangePasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 128 }
+        newPassword: { $ref: "#/components/schemas/Password" }
+        totpCode: { $ref: "#/components/schemas/TotpCode" }
+
+    ChangeEmailRequest:
+      type: object
+      additionalProperties: false
+      required: [newEmail, currentPassword]
+      properties:
+        newEmail: { $ref: "#/components/schemas/Email" }
+        currentPassword: { type: string, minLength: 1, maxLength: 128 }
+        totpCode: { $ref: "#/components/schemas/TotpCode" }
+
+    ConsentRequest:
+      type: object
+      additionalProperties: false
+      required: [acceptedTermsVersion, acceptedPrivacyVersion]
+      properties:
+        acceptedTermsVersion: { $ref: "#/components/schemas/DocVersion" }
+        acceptedPrivacyVersion: { $ref: "#/components/schemas/DocVersion" }
+
+    SessionDto:
+      type: object
+      required: [id, createdAt, expiresAt, current]
+      properties:
+        id: { $ref: "#/components/schemas/PublicId" }
+        deviceLabel: { type: [string, "null"], maxLength: 80 }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: [string, "null"], format: date-time }
+        expiresAt: { type: string, format: date-time }
+        current: { type: boolean }
+
+    SecurityEventDto:
+      type: object
+      required: [type, occurredAt]
+      properties:
+        type: { type: string, description: "AUTH_DESIGN 13 enum" }
+        occurredAt: { type: string, format: date-time }
+        ipMasked: { type: [string, "null"], description: "e.g. 203.0.113.x" }
+        deviceLabel: { type: [string, "null"] }
+
+    SecurityEventPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/SecurityEventDto" }
+        nextCursor: { type: [string, "null"] }
+
+    DeleteAccountRequest:
+      type: object
+      additionalProperties: false
+      required: [currentPassword, confirm]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 128 }
+        totpCode: { $ref: "#/components/schemas/TotpCode" }
+        confirm: { type: string, enum: [DELETE] }
+
+    DeleteAccountResponse:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [DELETED, DELETION_SCHEDULED] }
+        effectiveAt: { type: [string, "null"], format: date-time }
+
+    AccountExport:
+      type: object
+      required: [schemaVersion, exportedAt, account]
+      description: AUTH_DESIGN 10. Never contains hashes, secrets or tokens.
+      properties:
+        schemaVersion: { type: integer, enum: [1] }
+        exportedAt: { type: string, format: date-time }
+        account: { type: object }
+        consents: { type: array, items: { type: object } }
+        sessions: { type: array, items: { type: object } }
+        securityEvents: { type: array, items: { type: object } }
+        preferences: { type: [object, "null"] }
+        alertRules: { type: array, items: { type: object } }
+
+    PasswordOnlyRequest:
+      type: object
+      additionalProperties: false
+      required: [currentPassword]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 128 }
+
+    CodeRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { $ref: "#/components/schemas/TotpCode" }
+
+    DisableTotpRequest:
+      type: object
+      additionalProperties: false
+      required: [currentPassword, code]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 128 }
+        code: { $ref: "#/components/schemas/TotpCode" }
+
+    TotpSetupResponse:
+      type: object
+      required: [otpauthUri, secretBase32, expiresAt]
+      properties:
+        otpauthUri: { type: string }
+        secretBase32: { type: string, pattern: "^[A-Z2-7]+=*$" }
+        expiresAt: { type: string, format: date-time }
+
+    RecoveryCodesResponse:
+      type: object
+      required: [recoveryCodes]
+      properties:
+        recoveryCodes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items: { $ref: "#/components/schemas/RecoveryCode" }
+
+    LinkGoogleRequest:
+      type: object
+      additionalProperties: false
+      required: [idToken, nonce, currentPassword]
+      properties:
+        idToken: { type: string, maxLength: 4096 }
+        nonce: { type: string, minLength: 16, maxLength: 128 }
+        currentPassword: { type: string, minLength: 1, maxLength: 128 }
+
+    PreferencesDto:
+      type: object
+      additionalProperties: false
+      description: Allow-list from DATA_DESIGN 1.13. No keys, tokens, prices, OI, journal or AI fields (A1).
+      required: [version, prefs]
+      properties:
+        version: { type: integer, minimum: 0, description: "optimistic lock; send the version you read" }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+        prefs:
+          type: object
+          additionalProperties: false
+          required: [schemaVersion]
+          properties:
+            schemaVersion: { type: integer, enum: [1] }
+            theme: { type: string, enum: [SYSTEM, LIGHT, DARK] }
+            chain:
+              type: object
+              additionalProperties: false
+              properties:
+                columns:
+                  type: array
+                  maxItems: 20
+                  uniqueItems: true
+                  items: { type: string, enum: [OI, OI_CHANGE, BUILD_UP, VOLUME, LTP, CHANGE_PCT, IV, DELTA, GAMMA, THETA, VEGA] }
+                windowSize: { type: integer, minimum: 1, maximum: 50 }
+                flashOnChange: { type: boolean }
+            watchlist:
+              type: object
+              additionalProperties: false
+              properties:
+                underlyings:
+                  type: array
+                  maxItems: 50
+                  items: { type: string, pattern: "^[A-Z0-9&\\- .]{1,40}$" }
+            ui:
+              type: object
+              additionalProperties: false
+              properties:
+                density: { type: string, enum: [COMFORTABLE, COMPACT] }
+                locale: { type: string, enum: [en-IN] }
+
+    AlertRuleDto:
+      type: object
+      additionalProperties: false
+      description: Rule shape only - no threshold (U-31, DATA_DESIGN 1.14)
+      required: [underlying, metric, comparator, enabled, version]
+      properties:
+        id: { $ref: "#/components/schemas/PublicId" }
+        label: { type: [string, "null"], maxLength: 80 }
+        underlying: { type: string, pattern: "^[A-Z0-9&\\- .]{1,40}$" }
+        metric: { type: string, enum: [SPOT_PRICE, OPTION_LTP, OI_CHANGE_PCT, PCR_OI, PCR_VOLUME] }
+        comparator: { type: string, enum: [ABOVE, BELOW, CROSSES] }
+        enabled: { type: boolean }
+        version: { type: integer, minimum: 0 }
+        updatedAt: { type: string, format: date-time, readOnly: true }
