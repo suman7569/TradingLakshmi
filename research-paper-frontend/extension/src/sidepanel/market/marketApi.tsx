@@ -1,9 +1,12 @@
 // Market-data dependencies for side-panel components (Step 5.1), injectable for tests: the bus to
 // the service worker and the storage change event for the loader status.
 import {
+  AppError,
   createLogger,
   marketMessages,
   MarketTickBatch,
+  WebSocketStatus,
+  type WebSocketStatus as WebSocketStatusData,
   type MarketTickData,
   type MarketMessages,
   type PayloadIn,
@@ -12,6 +15,8 @@ import {
 import { createContext, useContext } from 'react';
 import { createBusClient } from '../../core/bus/client';
 import { chromeRuntime } from '../../core/bus/runtime';
+
+const logger = createLogger({ scope: 'sidepanel:market' });
 
 export type MarketRequest = <
   K extends
@@ -31,6 +36,7 @@ export interface MarketDeps {
   subscribeInstruments?: (onChange: () => void) => () => void;
   /** Receives animation-frame-sized market tick batches from the offscreen WebSocket owner. */
   subscribeTicks?: (onTicks: (ticks: MarketTickData[]) => void) => () => void;
+  subscribeWebSocketStatus?: (onStatus: (status: WebSocketStatusData) => void) => () => void;
 }
 
 const Ctx = createContext<MarketDeps | null>(null);
@@ -70,6 +76,36 @@ export function chromeMarketDeps(): MarketDeps {
       chrome.runtime.onMessage.addListener(listener);
       return () => {
         chrome.runtime.onMessage.removeListener(listener);
+      };
+    },
+    subscribeWebSocketStatus: (onStatus) => {
+      const readStatus = (): void => {
+        void chrome.storage.session
+          .get('market.ws.status')
+          .then((values) => {
+            const parsed = WebSocketStatus.safeParse(values['market.ws.status']);
+            if (parsed.success) onStatus(parsed.data);
+            else logger.warn('market websocket: invalid stored status');
+          })
+          .catch((error: unknown) => {
+            logger.warn('market websocket: status read failed', {
+              code: AppError.from(error).code,
+            });
+          });
+      };
+      const listener = (
+        changes: Record<string, chrome.storage.StorageChange>,
+        area: string,
+      ): void => {
+        if (area !== 'session' || !('market.ws.status' in changes)) return;
+        const parsed = WebSocketStatus.safeParse(changes['market.ws.status'].newValue);
+        if (parsed.success) onStatus(parsed.data);
+        else logger.warn('market websocket: invalid status update');
+      };
+      chrome.storage.onChanged.addListener(listener);
+      readStatus();
+      return () => {
+        chrome.storage.onChanged.removeListener(listener);
       };
     },
   };

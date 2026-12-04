@@ -10,6 +10,7 @@ import { KiteConnectionProvider } from '../../src/sidepanel/kite/kiteConnectionC
 import { KiteSetupProvider, type KiteSetupDeps } from '../../src/sidepanel/kite/kiteSetupApi';
 import { VaultSection } from '../../src/sidepanel/vault/VaultSection';
 import { waitText } from '../../src/sidepanel/vault/VaultUnlockForm';
+import { expectAxePass } from './axeReview';
 import './domMatchers';
 
 const base = (extra: Partial<VaultStatusResponse> = {}): VaultStatusResponse => ({
@@ -104,6 +105,7 @@ describe('vault card', () => {
   it('unlocked: shows the auto-lock time + idle choice; Lock now locks', async () => {
     const { user, types } = setup(base());
     const state = await screen.findByTestId('vault-state');
+    await expectAxePass(document.body, 'unlocked vault');
     expect(state.textContent).toMatch(
       /^Unlocked\. Locks automatically at .+ or after 1 hour without use\.$/,
     );
@@ -175,6 +177,7 @@ describe('unlock with the local attempt limit', () => {
   it('opening the panel during a wait shows the countdown at once (from vault.status)', async () => {
     setup(base({ unlocked: false, autoLockAt: null, failures: 6, waitUntil: Date.now() + 61_000 }));
     expect(await screen.findByTestId('vault-wait')).toHaveTextContent('1:01');
+    await expectAxePass(document.body, 'locked vault with retry wait');
     expect(screen.getByRole('button', { name: 'Unlock vault' })).toBeDisabled();
   });
 
@@ -195,9 +198,12 @@ describe('unlock with the local attempt limit', () => {
 
   it('right passphrase -> unlocked', async () => {
     const { user } = setup(base({ unlocked: false, autoLockAt: null }));
-    await user.type(await screen.findByLabelText('Vault passphrase'), 'four unrelated words here');
+    const field = await screen.findByLabelText('Vault passphrase');
+    await expectAxePass(document.body, 'vault unlock form');
+    await user.type(field, 'four unrelated words here');
     await user.click(screen.getByRole('button', { name: 'Unlock vault' }));
     expect(await screen.findByTestId('vault-state')).toHaveTextContent('Unlocked.');
+    await expectAxePass(document.body, 'vault unlocked after submit');
   });
 
   it('waitText formats m:ss', () => {
@@ -270,6 +276,22 @@ describe('change passphrase', () => {
 });
 
 describe('wipe-all', () => {
+  it('traps focus and restores it when the wipe confirmation closes', async () => {
+    const { user } = setup(base());
+    const trigger = await screen.findByRole('button', { name: 'Wipe vault' });
+    await user.click(trigger);
+    const dialog = screen.getByRole('alertdialog', { name: 'Wipe the vault?' });
+    await expectAxePass(document.body, 'vault wipe confirmation');
+    expect(document.activeElement).toBe(dialog);
+    await user.keyboard('{Tab}');
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('Type RESET to confirm'));
+    await user.keyboard('{Shift>}{Tab}');
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('needs RESET typed; Cancel keeps everything', async () => {
     const { user, types } = setup(base());
     await user.click(await screen.findByRole('button', { name: 'Wipe vault' }));

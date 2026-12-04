@@ -6,6 +6,7 @@ import { Notice } from '../account/forms';
 import { VaultUnlockForm } from '../vault/VaultUnlockForm';
 import { useKiteConnection } from './kiteConnectionContext';
 import { KiteWizard } from './KiteWizard';
+import { useDialogFocus } from '../../shared/components';
 
 function cardText(s: KiteStatus): React.JSX.Element {
   switch (s.state) {
@@ -43,6 +44,9 @@ export function KiteSection({
   const k = useKiteConnection();
   const [open, setOpen] = useState(false);
   const [confirmForget, setConfirmForget] = useState(false);
+  const forgetDialogFocus = useDialogFocus(confirmForget, () => {
+    setConfirmForget(false);
+  });
   const titleId = useId();
   const descId = useId();
 
@@ -143,8 +147,28 @@ export function KiteSection({
               Kite opens its own login window. Your Zerodha password is typed there, never here.
             </p>
           ) : null}
+          <button
+            type="button"
+            className="link"
+            aria-haspopup="dialog"
+            aria-expanded={confirmForget}
+            disabled={k.busy !== null}
+            onClick={() => {
+              if (!confirmForget && k.requestForget()) setConfirmForget(true);
+            }}
+          >
+            Forget Kite keys
+          </button>
           {confirmForget ? (
-            <div role="alertdialog" aria-labelledby={titleId} aria-describedby={descId}>
+            <div
+              ref={forgetDialogFocus.dialogRef}
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby={titleId}
+              aria-describedby={descId}
+              tabIndex={-1}
+              onKeyDown={forgetDialogFocus.onKeyDown}
+            >
               <p id={titleId}>
                 <strong>Forget your Kite keys?</strong>
               </p>
@@ -172,18 +196,7 @@ export function KiteSection({
                 Cancel
               </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              className="link"
-              disabled={k.busy !== null}
-              onClick={() => {
-                if (k.requestForget()) setConfirmForget(true);
-              }}
-            >
-              Forget Kite keys
-            </button>
-          )}
+          ) : null}
         </>
       )}
       {k.notice === null ? null : <Notice kind={k.notice.kind}>{k.notice.text}</Notice>}

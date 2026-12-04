@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import './domMatchers';
 import { AccountApiProvider, type AccountRequest } from '../../src/sidepanel/account/accountApi';
 import { AccountApp } from '../../src/sidepanel/account/AccountApp';
+import { expectAxePass } from './axeReview';
 
 type Key = keyof AccountMessages;
 type Impl = {
@@ -92,7 +93,10 @@ describe('register', () => {
   it('validates like the backend, with accessible, linked error messages', async () => {
     const f = fake({});
     const user = renderApp(f.request);
-    await user.click(await screen.findByRole('button', { name: 'Create account' }));
+    const createAccount = await screen.findByRole('button', { name: 'Create account' });
+    await expectAxePass(document.body, 'welcome');
+    await user.click(createAccount);
+    await expectAxePass(document.body, 'account registration');
     await user.type(screen.getByLabelText('Email'), 'asha@example.test');
     await user.type(screen.getByLabelText('Password'), 'short');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
@@ -126,6 +130,7 @@ describe('register', () => {
     await user.click(screen.getByLabelText(/I accept the Privacy Policy/));
     await user.click(screen.getByRole('button', { name: 'Create account' }));
     expect(await screen.findByRole('heading', { name: 'Check your inbox' })).toBeInTheDocument();
+    await expectAxePass(document.body, 'verification notice');
     expect(screen.getByText('a•••@example.test')).toBeInTheDocument();
     expect(f.of('account.register')[0]?.payload).toEqual({
       email: 'asha@example.test',
@@ -186,6 +191,7 @@ describe('login', () => {
     );
     const user = renderApp(f.request);
     await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+    await expectAxePass(document.body, 'account login');
     await user.type(screen.getByLabelText('Email'), 'asha@example.test');
     await user.type(screen.getByLabelText('Password'), PASSWORD);
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -194,6 +200,7 @@ describe('login', () => {
     expect(busy).toHaveAttribute('aria-busy', 'true');
     finish({ signedIn: true, user: USER });
     expect(await screen.findByRole('heading', { name: 'Account' })).toBeInTheDocument();
+    await expectAxePass(document.body, 'account profile');
     expect(await screen.findByTestId('profile-email')).toHaveTextContent('asha@example.test');
   });
 
@@ -245,6 +252,7 @@ describe('forgot and reset', () => {
     const user = renderApp(f.request);
     await user.click(await screen.findByRole('button', { name: 'Sign in' }));
     await user.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    await expectAxePass(document.body, 'forgot password');
     await user.type(screen.getByLabelText('Email'), 'nobody@example.test');
     await user.click(screen.getByRole('button', { name: 'Send reset link' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
@@ -256,6 +264,7 @@ describe('forgot and reset', () => {
     const f = fake({ 'account.resetPassword': () => Promise.resolve({}) });
     const user = renderApp(f.request, `#/reset?token=${TOKEN}`);
     const link = await screen.findByLabelText('Reset link from the email');
+    await expectAxePass(document.body, 'reset password');
     expect(link).toHaveValue(TOKEN);
     await user.type(screen.getByLabelText('New password'), PASSWORD);
     await user.type(screen.getByLabelText('Repeat new password'), `${PASSWORD}!`);
@@ -292,6 +301,7 @@ describe('account screen', () => {
     const f = fake(signedInImpl({ 'account.revokeSession': () => Promise.resolve({}) }), true);
     const user = renderApp(f.request);
     const rows = await screen.findAllByTestId('session-row');
+    await expectAxePass(document.body, 'signed-in account management');
     expect(rows).toHaveLength(2);
     const currentRow = rows[0];
     if (currentRow === undefined) throw new Error('no session rows');

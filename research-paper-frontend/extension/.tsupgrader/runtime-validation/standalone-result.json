@@ -1,0 +1,125 @@
+{
+  "planHash": "911f7e5423ee9715db7d76115612070b31fdef0449ebea373877647a0a234258",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-04T15:59:16.7083187Z",
+  "retryCount": 1,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "extension-typecheck",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "$ tsc -p tsconfig.json \u0026\u0026 tsc -p src/tsconfig.json \u0026\u0026 tsc -p src/core/tsconfig.json \u0026\u0026 tsc -p src/workers/tsconfig.json \u0026\u0026 tsc -p test/tsconfig.json \u0026\u0026 tsc -p e2e/tsconfig.json\r\n",
+        "durationMs": 27059
+      },
+      {
+        "name": "extension-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "$ vite build --mode production\r\n\u001B[36mvite v8.3.8 \u001B[32mbuilding client environment for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u2713 520 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\ndist/service-worker-loader.js                     0.04 kB\r\ndist/src/offscreen/index.html                     0.55 kB \u2502 gzip:  0.26 kB\r\ndist/src/popup/index.html                         0.68 kB \u2502 gzip:  0.34 kB\r\ndist/src/options/index.html                       0.83 kB \u2502 gzip:  0.37 kB\r\ndist/src/sidepanel/index.html                     1.00 kB \u2502 gzip:  0.41 kB\r\ndist/manifest.json                                1.50 kB \u2502 gzip:  0.86 kB\r\ndist/assets/ping.worker-D6XwiY_T.js             117.85 kB\r\ndist/assets/instruments.worker-CMUx2czh.js      136.92 kB\r\ndist/assets/jsx-runtime-Crfe2Jip.css             10.36 kB \u2502 gzip:  2.80 kB\r\ndist/assets/rolldown-runtime-WkwZ5CU-.js          0.59 kB \u2502 gzip:  0.36 kB\r\ndist/assets/modulepreload-polyfill-P2Xu9kJm.js    0.67 kB \u2502 gzip:  0.38 kB\r\ndist/assets/index.html-Bwh63G2y.js                1.02 kB \u2502 gzip:  0.62 kB\r\ndist/assets/settings-DResCaB0.js                  1.11 kB \u2502 gzip:  0.59 kB\r\ndist/assets/sender-wmuV3qdL.js                    2.85 kB \u2502 gzip:  1.34 kB\r\ndist/assets/index.html-D8Wup7xI.js                6.20 kB \u2502 gzip:  2.08 kB\r\ndist/assets/offscreen-BBeVfkp6.js                 8.94 kB \u2502 gzip:  3.74 kB\r\ndist/assets/config-DkGX6kM-.js                   16.16 kB \u2502 gzip:  6.03 kB\r\ndist/assets/kiteConfig-ClwZvJit.js               32.71 kB \u2502 gzip: 10.69 kB\r\ndist/assets/service-worker.ts-BpJN9fI6.js        50.46 kB \u2502 gzip: 16.83 kB\r\ndist/assets/schemas-By5Lhcpx.js                  96.57 kB \u2502 gzip: 27.22 kB\r\ndist/assets/jsx-runtime-D__NjPQs.js             139.82 kB \u2502 gzip: 45.32 kB\r\ndist/assets/index.html-Ae6E0qiz.js              228.36 kB \u2502 gzip: 71.09 kB\r\n\r\n\u001B[32m\u2713 built in 806ms\u001B[39m\r\n",
+        "durationMs": 2361
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": false,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 1,
+        "outputSample": "$ vitest run\r\n\r\n RUN  v5.1.0 E:/ShareMarketExtension/ShareMarket/research-paper-frontend\r\n\r\n \u276F extension/test/market/mainThread.test.ts (5 tests | 1 failed) 90ms\r\n   \u276F main-thread rule for the instruments parse (F2) (5)\r\n     \u00D7 the instruments worker DOES import the job (control: the scan finds it) 26ms\r\n \u276F extension/test/architecture.test.ts (8 tests | 3 failed) 143ms\r\n   \u276F architecture: non-UI modules (8)\r\n     \u00D7 finds the non-UI sources (scan is not empty) 27ms\r\n     \u00D7 never uses window 29ms\r\n     \u00D7 never uses localStorage/sessionStorage 23ms\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCanvasElement\u0027s getContext() method: without installing the @napi-rs/canvas npm package\r\nNot implemented: HTMLCa\n\u2026[truncated]",
+        "durationMs": 34497,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "output_banner",
+          "testsTotal": 609,
+          "testsPassed": 605,
+          "testsFailed": 4,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "side-panel-entry-serves",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en-IN\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript src=\u0022@crx/inline-script/src/sidepanel/index?t=1796399956645\u0022 type=\u0022module\u0022\u003E\u003C/script\u003E\n\n    \n\n    \u003Cmeta charset=\u0022utf-8\u0022 \u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022 \u003E\n    \u003Ctitle\u003EOption Chain Learning Tool\u003C/title\u003E\n    \u003Clink rel=\u0022stylesheet\u0022 href=\u0022../shared/base.css\u0022 \u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n$ vite --mode development --host 127.0.0.1\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v8.3.8\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m998\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[95mB R O W S E R\u001B[39m\r\n  \u001B[92mE X T E N S I O N\u001B[39m\r\n  \u001B[94mT O O L S\u001B[39m\r\n  \r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mCRXJS\u001B[22m: \u001B[32mLoad \u001B[36mdist-dev\u001B[32m as unpacked extension\u001B[39m\r\n",
+        "durationMs": 1610
+      }
+    ],
+    "executions": [
+      {
+        "source": "extension-typecheck",
+        "resolvedExecutable": "C:\\Users\\HP\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "run",
+          "typecheck"
+        ],
+        "cwd": "E:\\ShareMarketExtension\\ShareMarket\\research-paper-frontend\\extension",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "extension-build",
+        "resolvedExecutable": "C:\\Users\\HP\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "E:\\ShareMarketExtension\\ShareMarket\\research-paper-frontend\\extension",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Users\\HP\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "--dir",
+          "..",
+          "test"
+        ],
+        "cwd": "E:\\ShareMarketExtension\\ShareMarket\\research-paper-frontend\\extension",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "side-panel-entry-serves",
+        "resolvedExecutable": "C:\\Users\\HP\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "run",
+          "dev",
+          "--host",
+          "127.0.0.1"
+        ],
+        "cwd": "E:\\ShareMarketExtension\\ShareMarket\\research-paper-frontend\\extension",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

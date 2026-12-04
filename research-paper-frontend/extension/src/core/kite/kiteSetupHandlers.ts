@@ -97,6 +97,10 @@ export function createKiteSetupHandlers(deps: {
     },
     'kite.login.cancel': () => connection.loginFailed(),
     'kite.status': () => connection.status(),
+    'kite.basket.credentials': async () => {
+      const session = await connection.activeSession();
+      return { apiKey: session?.apiKey ?? null };
+    },
     'kite.disconnect': () => connection.disconnect(),
     'kite.forget': () => connection.forget(),
     'kite.checkConnection': () => connection.checkConnection(),

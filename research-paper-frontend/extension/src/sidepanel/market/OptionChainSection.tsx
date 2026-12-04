@@ -12,7 +12,6 @@ import {
   mergeWebSocketQuoteBatch,
   mergeWebSocketTick,
   nearestStrikeIndex,
-  OPTION_CHAIN_CONFIG,
   quoteFreshness,
   recenteredStrike,
   type InstrumentQuote,
@@ -22,6 +21,13 @@ import {
 } from '../../core/market/optionChain';
 import { Notice } from '../account/forms';
 import { useMarket } from './marketApi';
+import { UnderlyingExpirySelectors } from './Selector';
+import { useKiteSetup } from '../kite/kiteSetupApi';
+import { LiveOptionChainTable } from './LiveOptionChainTable';
+import { AnalyticsPanel } from './AnalyticsPanel';
+import { readStoredAppSettings } from '../../core/settings';
+import { liveIndicatorText } from '../../shared/appState';
+import { marketSessionStatus } from '../../core/market/marketStatus';
 
 const logger = createLogger({ scope: 'sidepanel:option-chain' });
 const MAX_WINDOW_SIZE = 50;
@@ -41,73 +47,22 @@ function price(value: number | undefined): string {
   return value === undefined ? '—' : value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 }
 
-function QuoteCell({
-  value,
-  updatedAt,
-  label,
-  now,
-}: {
-  value: number | null;
-  updatedAt: number | null;
-  label: string;
-  now: number;
-}): React.JSX.Element {
-  return (
-    <td data-testid={label} data-freshness={quoteFreshness(updatedAt, now)}>
-      {price(value ?? undefined)}
-      <small className="muted"> {quoteFreshness(updatedAt, now)}</small>
-    </td>
-  );
-}
-
-function ContractCells({
-  contract,
-  quotes,
-  now,
-  side,
-}: {
-  contract: OptionContract | null;
-  quotes: Readonly<Record<number, InstrumentQuote>>;
-  now: number;
-  side: 'CE' | 'PE';
-}): React.JSX.Element {
-  const quote = contract === null ? undefined : quotes[contract.instrumentToken];
-  return (
-    <>
-      <QuoteCell
-        value={quote?.ltp ?? null}
-        updatedAt={quote?.ltpAt ?? null}
-        label={`${side}-ltp`}
-        now={now}
-      />
-      <QuoteCell
-        value={quote?.oi ?? null}
-        updatedAt={quote?.oiAt ?? null}
-        label={`${side}-oi`}
-        now={now}
-      />
-      <QuoteCell
-        value={quote?.volume ?? null}
-        updatedAt={quote?.volumeAt ?? null}
-        label={`${side}-volume`}
-        now={now}
-      />
-    </>
-  );
-}
-
 export function OptionChainSection(): React.JSX.Element {
-  const { request, subscribeTicks } = useMarket();
+  const { request, subscribeTicks, subscribeWebSocketStatus } = useMarket();
+  const kiteSetup = useKiteSetup();
   const [universe, setUniverse] = useState<UniverseUnderlying[]>([]);
   const [selectedUnderlying, setSelectedUnderlying] = useState('');
   const [selectedExpiry, setSelectedExpiry] = useState('');
-  const [windowSize, setWindowSize] = useState<number>(OPTION_CHAIN_CONFIG.defaultWindow);
+  const storedSettings = useMemo(() => readStoredAppSettings(), []);
+  const [windowSize, setWindowSize] = useState<number>(storedSettings.chain.windowSize);
   const [instruments, setInstruments] = useState<ChainInstruments | null>(null);
   const [spotQuote, setSpotQuote] = useState<InstrumentQuote | null>(null);
   const [quotes, setQuotes] = useState<Record<number, InstrumentQuote>>({});
   const [centerStrike, setCenterStrike] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
+  const [websocketConnected, setWebsocketConnected] = useState(false);
+  const [lastWebSocketTickAt, setLastWebSocketTickAt] = useState<number | null>(null);
   const quoteSequence = useRef(0);
   const desiredSubscriptions = useRef<ChainSubscription[] | null>(null);
   const subscriptionQueue = useRef<Promise<void>>(Promise.resolve());
@@ -126,10 +81,12 @@ export function OptionChainSection(): React.JSX.Element {
             )
               return;
           }
-          await request('market.ws.subscriptions', { subscriptions: next });
+          const status = await request('market.ws.subscriptions', { subscriptions: next });
+          setWebsocketConnected(status.state === 'CONNECTED');
           desiredSubscriptions.current = next;
         })
         .catch((raw: unknown) => {
+          setWebsocketConnected(false);
           setNotice(AppError.from(raw).userMessage);
         });
       return subscriptionQueue.current;
@@ -217,6 +174,8 @@ export function OptionChainSection(): React.JSX.Element {
             tradingsymbol: row.tradingsymbol,
             strike: row.strike,
             side: row.instrumentType === 'CE' ? 'CE' : 'PE',
+            exchange: row.exchange === 'BFO' ? 'BFO' : 'NFO',
+            lotSize: row.lotSize,
           }));
         if (contracts.length === 0) {
           setNotice(`No ${selected.symbol} option contracts were found for ${selectedExpiry}.`);
@@ -265,8 +224,15 @@ export function OptionChainSection(): React.JSX.Element {
     const strikes = [...new Set(instruments.contracts.map((contract) => contract.strike))].sort(
       (a, b) => a - b,
     );
-    setCenterStrike((current) => recenteredStrike(strikes, spotQuote.ltp ?? Number.NaN, current));
-  }, [instruments, spotQuote?.ltp]);
+    setCenterStrike((current) =>
+      recenteredStrike(
+        strikes,
+        spotQuote.ltp ?? Number.NaN,
+        current,
+        storedSettings.chain.recenterThreshold,
+      ),
+    );
+  }, [instruments, spotQuote?.ltp, storedSettings.chain.recenterThreshold]);
 
   const windowRows = useMemo<OptionChainRow[]>(() => {
     if (instruments === null || centerStrike === null) return [];
@@ -348,7 +314,15 @@ export function OptionChainSection(): React.JSX.Element {
   }, [centerStrike, instruments, request, syncSubscriptions, windowRows]);
 
   useEffect(() => {
+    if (subscribeWebSocketStatus === undefined) return;
+    return subscribeWebSocketStatus((status) => {
+      setWebsocketConnected(status.state === 'CONNECTED');
+    });
+  }, [subscribeWebSocketStatus]);
+
+  useEffect(() => {
     if (instruments === null || subscribeTicks === undefined) return;
+    setLastWebSocketTickAt(null);
     const spotToken = instruments.spot.instrumentToken;
     const optionTokens = new Set(
       windowRows.flatMap((row) =>
@@ -359,6 +333,7 @@ export function OptionChainSection(): React.JSX.Element {
     );
     return subscribeTicks((ticks) => {
       const receivedAt = Date.now();
+      if (ticks.length > 0) setLastWebSocketTickAt(receivedAt);
       const spotTick = [...ticks].reverse().find((tick) => tick.instrumentToken === spotToken);
       if (spotTick !== undefined)
         setSpotQuote((previous) => mergeWebSocketTick(previous ?? undefined, spotTick, receivedAt));
@@ -378,52 +353,32 @@ export function OptionChainSection(): React.JSX.Element {
   const changeUnderlying = (key: string): void => {
     const next = universe.find((item) => `${item.exchange}:${item.symbol}` === key);
     setSelectedUnderlying(key);
-    setSelectedExpiry(next?.expiries[0]?.date ?? '');
+    setSelectedExpiry(next?.expiries.map((item) => item.date).sort()[0] ?? '');
   };
   const spot = spotQuote?.ltp;
-
+  const sessionState = marketSessionStatus('NFO', now).state;
+  const liveEligibility = {
+    websocketConnected,
+    marketOpen: sessionState === 'open' || sessionState === 'special',
+    dataFresh: quoteFreshness(lastWebSocketTickAt, now) === 'fresh',
+  };
   return (
     <section aria-labelledby="option-chain-title" className="card">
       <h2 id="option-chain-title">Option chain</h2>
+      <p data-testid="chain-live-indicator" aria-live="polite">
+        <strong>{liveIndicatorText(liveEligibility)}</strong>
+      </p>
       {universe.length === 0 ? (
         <p className="muted">No option underlyings are available yet.</p>
       ) : (
         <div>
-          <label>
-            Underlying{' '}
-            <select
-              aria-label="Underlying"
-              value={selectedUnderlying}
-              onChange={(event) => {
-                changeUnderlying(event.currentTarget.value);
-              }}
-            >
-              {universe.map((item) => (
-                <option
-                  key={`${item.exchange}:${item.symbol}`}
-                  value={`${item.exchange}:${item.symbol}`}
-                >
-                  {item.exchange}:{item.symbol}
-                </option>
-              ))}
-            </select>
-          </label>{' '}
-          <label>
-            Expiry{' '}
-            <select
-              aria-label="Expiry"
-              value={selectedExpiry}
-              onChange={(event) => {
-                setSelectedExpiry(event.currentTarget.value);
-              }}
-            >
-              {selected?.expiries.map((expiry) => (
-                <option key={expiry.date} value={expiry.date}>
-                  {expiry.date} ({expiry.kind})
-                </option>
-              ))}
-            </select>
-          </label>{' '}
+          <UnderlyingExpirySelectors
+            underlyings={universe}
+            underlying={selectedUnderlying}
+            expiry={selectedExpiry}
+            onUnderlyingChange={changeUnderlying}
+            onExpiryChange={setSelectedExpiry}
+          />
           <label>
             Strikes each side{' '}
             <input
@@ -450,42 +405,28 @@ export function OptionChainSection(): React.JSX.Element {
       ) : null}
       {notice === null ? null : <Notice kind="error">{notice}</Notice>}
       {rows.length > 0 ? (
-        <div style={{ overflowX: 'auto' }}>
-          <table aria-label="Option chain" data-testid="option-chain-table">
-            <thead>
-              <tr>
-                <th scope="col" colSpan={3}>
-                  Call (CE)
-                </th>
-                <th scope="col">Strike</th>
-                <th scope="col" colSpan={3}>
-                  Put (PE)
-                </th>
-              </tr>
-              <tr>
-                <th scope="col">LTP</th>
-                <th scope="col">OI</th>
-                <th scope="col">Volume</th>
-                <th scope="col">Price</th>
-                <th scope="col">LTP</th>
-                <th scope="col">OI</th>
-                <th scope="col">Volume</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.strike} data-atm={row.isAtm ? 'true' : 'false'}>
-                  <ContractCells contract={row.call} quotes={quotes} now={now} side="CE" />
-                  <th scope="row">
-                    {price(row.strike)}
-                    {row.isAtm ? ' ATM' : ''}
-                  </th>
-                  <ContractCells contract={row.put} quotes={quotes} now={now} side="PE" />
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <LiveOptionChainTable
+          rows={rows}
+          quotes={quotes}
+          spot={spot ?? null}
+          now={now}
+          getBasketApiKey={async () => {
+            const result = await kiteSetup.request('kite.basket.credentials', {});
+            return result.apiKey;
+          }}
+        />
+      ) : null}
+      {instruments !== null ? (
+        <AnalyticsPanel
+          underlying={instruments.underlying.symbol}
+          underlyingExchange={instruments.underlying.underlyingExchange}
+          expiry={selectedExpiry}
+          oiUnit="UNITS"
+          contracts={instruments.contracts}
+          quotes={quotes}
+          spot={spot ?? null}
+          asOf={now}
+        />
       ) : null}
     </section>
   );

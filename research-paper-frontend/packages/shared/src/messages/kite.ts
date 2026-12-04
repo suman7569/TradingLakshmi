@@ -224,6 +224,15 @@ export const kiteMessages = defineRegistry({
     timeoutMs: 15_000,
     sensitive: false,
   }),
+  'kite.basket.credentials': defineMessage({
+    type: 'kite.basket.credentials',
+    payload: z.strictObject({}),
+    response: z.strictObject({ apiKey: z.string().min(1).nullable() }),
+    from: ['SIDE_PANEL'],
+    to: 'SERVICE_WORKER',
+    timeoutMs: 5_000,
+    sensitive: false,
+  }),
   // KITE 3.5 "Test connection": GET /user/profile; TokenException/403 -> EXPIRED.
   'kite.checkConnection': defineMessage({
     type: 'kite.checkConnection',

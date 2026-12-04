@@ -8,6 +8,7 @@ import { KITE_CONFIG, type KiteConfig } from '../../src/config/kiteConfig';
 import { KiteSetupProvider, type KiteSetupDeps } from '../../src/sidepanel/kite/kiteSetupApi';
 import { KiteWizard } from '../../src/sidepanel/kite/KiteWizard';
 import './domMatchers';
+import { expectAxePass } from './axeReview';
 
 const REDIRECT = 'https://meifdjhfogjajeieamkoadpeigcaglpp.chromiumapp.org/';
 const API_KEY = 'kitetestkey1234';
@@ -60,6 +61,25 @@ afterEach(() => {
 });
 
 describe('step 1: what Kite Connect is + plan', () => {
+  it('passes axe on all five wizard steps', async () => {
+    const { user } = setup();
+    await expectAxePass(document.body, 'Kite wizard step 1');
+    await user.click(screen.getByLabelText(/I have a Connect app/));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await expectAxePass(document.body, 'Kite wizard step 2');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await expectAxePass(document.body, 'Kite wizard step 3');
+    await user.type(screen.getByLabelText('API key'), API_KEY);
+    await user.type(screen.getByLabelText('API secret'), API_SECRET);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await expectAxePass(document.body, 'Kite wizard step 4');
+    await user.type(screen.getByLabelText('Vault passphrase'), PASSPHRASE);
+    await user.type(screen.getByLabelText('Repeat passphrase'), PASSPHRASE);
+    await user.click(screen.getByLabelText(/cannot be recovered/));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await expectAxePass(document.body, 'Kite wizard step 5');
+  });
+
   it('shows the price FROM CONFIG with a "verify on Zerodha\'s site" link', () => {
     const config = structuredClone(KITE_CONFIG);
     config.plans.connect.monthlyPriceInr = 777;

@@ -10,6 +10,7 @@ import { MarketStatusSection } from '../../src/sidepanel/market/MarketStatusSect
 import { captureLogger } from '../fakes/logger.fake';
 import { IDBFactory } from 'fake-indexeddb';
 import './domMatchers';
+import { expectAxePass } from './axeReview';
 
 const TZ = MARKET_CALENDAR.timeZone;
 const closedSaturday = epochAtLocal('2026-12-05', '12:00', TZ);
@@ -44,7 +45,7 @@ describe('market status panel', () => {
     await db.put('oi_snapshots', emptySnapshot(epochAtLocal('2026-12-04', '10:30', TZ) + 15_000));
     db.close();
 
-    render(<MarketStatusSection now={() => closedSaturday} />);
+    const { container } = render(<MarketStatusSection now={() => closedSaturday} />);
 
     expect(await screen.findByTestId('market-session-NSE')).toHaveAttribute(
       'data-state',
@@ -58,6 +59,7 @@ describe('market status panel', () => {
       'Last saved option-chain snapshot: as of',
     );
     expect(screen.getByTestId('market-snapshot-time')).toHaveTextContent('10:30:15');
+    await expectAxePass(container, 'market status and saved snapshot');
   });
 
   it('shows no-snapshot state and calendar source dates in About', async () => {

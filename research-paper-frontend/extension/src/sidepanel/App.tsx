@@ -14,12 +14,26 @@ import { InstrumentsSection } from './market/InstrumentsSection';
 import { MarketStatusSection } from './market/MarketStatusSection';
 import { OptionChainSection } from './market/OptionChainSection';
 import { UniverseSection } from './market/UniverseSection';
+import { ErrorBoundary } from '../shared/components';
+import { SidePanelShell } from '../shared/SidePanelShell';
+import { OnboardingTour } from './onboarding/OnboardingTour';
 
 export function App(): React.JSX.Element {
+  return (
+    <ErrorBoundary>
+      <AppContent />
+    </ErrorBoundary>
+  );
+}
+
+function AppContent(): React.JSX.Element {
   const request = useMemo(busAccountRequest, []);
   const kiteDeps = useMemo(chromeKiteSetupDeps, []);
   const marketDeps = useMemo(chromeMarketDeps, []);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(
+    () => localStorage.getItem('ui.onboarding.completed') !== 'completed',
+  );
   // Step 3.9 (F6): read the deep link once, then remove the token from the address/history.
   const [initialHash] = useState(() => {
     const hash = window.location.hash;
@@ -28,7 +42,16 @@ export function App(): React.JSX.Element {
   });
   return (
     <main>
-      <h1>Option Chain Learning Tool</h1>
+      <SidePanelShell
+        status={{
+          backend: 'unknown',
+          auth: 'unknown',
+          kite: 'unknown',
+          websocket: 'unknown',
+          market: 'unknown',
+        }}
+      >
+      <OnboardingTour open={tourOpen} onClose={() => setTourOpen(false)} />
       <KiteSetupProvider value={kiteDeps}>
         <KiteConnectionProvider>
           {/* Step 4.3: status bar first (FRONTEND_DESIGN 2: status bar -> Reconnect / Unlock) */}
@@ -53,6 +76,7 @@ export function App(): React.JSX.Element {
         </AccountApiProvider>
       )}
       <Diagnostics />
+      </SidePanelShell>
     </main>
   );
 }

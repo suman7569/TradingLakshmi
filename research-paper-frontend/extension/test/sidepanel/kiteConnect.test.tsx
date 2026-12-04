@@ -11,6 +11,7 @@ import { KiteSetupProvider, type KiteSetupDeps } from '../../src/sidepanel/kite/
 import { KiteSection } from '../../src/sidepanel/kite/KiteSection';
 import { KiteStatusBar } from '../../src/sidepanel/kite/KiteStatusBar';
 import './domMatchers';
+import { expectAxePass } from './axeReview';
 
 const LOGIN_URL =
   'https://kite.zerodha.com/connect/login?v=3&api_key=kitetestkey1234&redirect_params=state%3Dx';
@@ -296,8 +297,17 @@ describe('forget credentials (KITE-07)', () => {
     await user.click(await screen.findByRole('button', { name: 'Forget Kite keys' }));
     const dialog = screen.getByRole('alertdialog', { name: 'Forget your Kite keys?' });
     expect(dialog).toHaveTextContent('Your Kite account itself is not changed.');
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await expectAxePass(document.body, 'Kite key confirmation');
+    expect(document.activeElement).toBe(dialog);
+    await user.keyboard('{Tab}');
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole('button', { name: 'Yes, forget my Kite keys' }),
+    );
+    await user.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await user.keyboard('{Escape}');
     expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Forget Kite keys' }));
     expect(calls).not.toContain('kite.forget');
   });
 

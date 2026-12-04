@@ -12,6 +12,8 @@ export interface OptionContract {
   tradingsymbol: string;
   strike: number;
   side: OptionSide;
+  exchange?: 'NFO' | 'BFO';
+  lotSize?: number;
 }
 export interface OptionChainRow {
   strike: number;
@@ -82,7 +84,7 @@ export function recenteredStrike(
   strikes: readonly number[],
   spot: number,
   currentCenter: number | null,
-  thresholdStrikes = OPTION_CHAIN_CONFIG.recenterThresholdStrikes,
+  thresholdStrikes: number = OPTION_CHAIN_CONFIG.recenterThresholdStrikes,
 ): number | null {
   const atmIndex = nearestStrikeIndex(strikes, spot);
   if (atmIndex < 0) return null;

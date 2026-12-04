@@ -99,6 +99,11 @@ const webSocket = createKiteWebSocketManager({
     });
   },
   onStatus: (status: WebSocketStatus) => {
+    void chrome.storage.session.set({ 'market.ws.status': status }).catch((error: unknown) => {
+      logger.warn('market websocket: status persistence failed', {
+        code: AppError.from(error).code,
+      });
+    });
     logger.info('market websocket: state', {
       state: status.state,
       desiredCount: status.desiredCount,
@@ -106,8 +111,12 @@ const webSocket = createKiteWebSocketManager({
     });
   },
 });
-globalThis.addEventListener('offline', () => webSocket.setOnline(false));
-globalThis.addEventListener('online', () => webSocket.setOnline(true));
+globalThis.addEventListener('offline', () => {
+  webSocket.setOnline(false);
+});
+globalThis.addEventListener('online', () => {
+  webSocket.setOnline(true);
+});
 
 let running: Promise<unknown> = Promise.resolve();
 

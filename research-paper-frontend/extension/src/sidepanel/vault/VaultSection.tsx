@@ -13,6 +13,7 @@ import { useKiteConnection } from '../kite/kiteConnectionContext';
 import { useKiteSetup } from '../kite/kiteSetupApi';
 import { passphraseStrength } from '../kite/strength';
 import { VaultUnlockForm } from './VaultUnlockForm';
+import { useDialogFocus } from '../../shared/components';
 
 const clock = (ms: number): string =>
   new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -132,18 +133,21 @@ export function VaultSection({
             );
           }}
         />
-      ) : (
-        <button
-          type="button"
-          className="link"
-          onClick={() => {
+      ) : null}
+      <button
+        type="button"
+        className="link"
+        aria-haspopup="dialog"
+        aria-expanded={panel === 'wipe'}
+        onClick={() => {
+          if (panel !== 'wipe') {
             setNotice(null);
             setPanel('wipe');
-          }}
-        >
-          {status.unlocked ? 'Wipe vault' : 'Forgot passphrase? Wipe vault'}
-        </button>
-      )}
+          }
+        }}
+      >
+        {status.unlocked ? 'Wipe vault' : 'Forgot passphrase? Wipe vault'}
+      </button>
       {notice === null ? null : <Notice kind={notice.kind}>{notice.text}</Notice>}
     </section>
   );
@@ -299,8 +303,17 @@ function WipeDialog({
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogFocus = useDialogFocus(true, onCancel);
   return (
-    <div role="alertdialog" aria-labelledby={titleId} aria-describedby={descId}>
+    <div
+      ref={dialogFocus.dialogRef}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+      tabIndex={-1}
+      onKeyDown={dialogFocus.onKeyDown}
+    >
       <p id={titleId}>
         <strong>Wipe the vault?</strong>
       </p>
