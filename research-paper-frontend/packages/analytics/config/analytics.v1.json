@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "classification": "Technical assumption",
+  "window": {
+    "windowStrikes": 10
+  },
+  "pcr": {
+    "displayDecimals": 2,
+    "defaultScope": "FULL_EXPIRY"
+  },
+  "maxPain": {
+    "maxNullShare": 0.2,
+    "tieRule": "NEAREST_SPOT_THEN_LOWER"
+  },
+  "oiChange": {
+    "baselineOrder": ["OWN_CLOSE_SNAPSHOT", "HISTORICAL_DAY_CANDLE"]
+  },
+  "buildUp": {
+    "minPriceMoveBps": 100,
+    "minOiMoveBps": 200
+  },
+  "supportResistance": {
+    "levels": 3,
+    "scope": "FULL_EXPIRY",
+    "sideOfSpotFilter": false
+  },
+  "stance": {
+    "minInputs": 2,
+    "weights": {
+      "pcr": 4,
+      "maxPain": 2,
+      "buildUp": 4
+    },
+    "pcrBandsMilli": {
+      "plus2AtOrAbove": 1300,
+      "plus1AtOrAbove": 1100,
+      "minus1AtOrBelow": 900,
+      "minus2AtOrBelow": 700
+    },
+    "maxPainBandBps": 50,
+    "buildUpBalanceMilli": 200,
+    "labelEdgesMilli": {
+      "bullish": 600,
+      "strong": 200,
+      "weak": -200,
+      "bearish": -600
+    }
+  },
+  "atm": {
+    "tieRule": "LOWER"
+  }
+}

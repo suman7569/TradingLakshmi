@@ -1,0 +1,30 @@
+[
+  {
+    "oi": 50,
+    "prevOi": 40,
+    "prevOiSource": "OWN_CLOSE_SNAPSHOT",
+    "expectedChange": 10,
+    "expectedChangePct": 25
+  },
+  {
+    "oi": 80,
+    "prevOi": 100,
+    "prevOiSource": "HISTORICAL_DAY_CANDLE",
+    "expectedChange": -20,
+    "expectedChangePct": -20
+  },
+  {
+    "oi": 90,
+    "prevOi": 0,
+    "prevOiSource": "OWN_CLOSE_SNAPSHOT",
+    "expectedChange": 90,
+    "expectedChangePct": null
+  },
+  {
+    "oi": 10,
+    "prevOi": null,
+    "prevOiSource": "UNAVAILABLE",
+    "expectedChange": null,
+    "expectedChangePct": null
+  }
+]

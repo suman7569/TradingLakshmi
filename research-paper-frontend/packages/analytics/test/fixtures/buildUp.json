@@ -1,0 +1,83 @@
+[
+  {
+    "case": "a",
+    "prevClose": 10000,
+    "ltp": 10500,
+    "prevOi": 1000,
+    "oi": 1100,
+    "classification": "LONG_BUILD_UP"
+  },
+  {
+    "case": "b",
+    "prevClose": 10000,
+    "ltp": 9500,
+    "prevOi": 1000,
+    "oi": 1100,
+    "classification": "SHORT_BUILD_UP"
+  },
+  {
+    "case": "c",
+    "prevClose": 10000,
+    "ltp": 10400,
+    "prevOi": 1000,
+    "oi": 900,
+    "classification": "SHORT_COVERING"
+  },
+  {
+    "case": "d",
+    "prevClose": 10000,
+    "ltp": 9600,
+    "prevOi": 1000,
+    "oi": 950,
+    "classification": "LONG_UNWINDING"
+  },
+  {
+    "case": "e",
+    "prevClose": 10000,
+    "ltp": 10050,
+    "prevOi": 1000,
+    "oi": 1100,
+    "classification": "NEUTRAL"
+  },
+  {
+    "case": "f",
+    "prevClose": 10000,
+    "ltp": 10500,
+    "prevOi": 1000,
+    "oi": 1010,
+    "classification": "NEUTRAL"
+  },
+  {
+    "case": "g",
+    "prevClose": 10000,
+    "ltp": 10100,
+    "prevOi": 1000,
+    "oi": 1020,
+    "classification": "LONG_BUILD_UP"
+  },
+  {
+    "case": "h",
+    "prevClose": 10000,
+    "ltp": 10500,
+    "prevOi": 0,
+    "oi": 500,
+    "classification": "LONG_BUILD_UP"
+  },
+  {
+    "case": "i",
+    "prevClose": 10000,
+    "ltp": 10500,
+    "prevOi": null,
+    "oi": 1100,
+    "prevOiSource": "UNAVAILABLE",
+    "classification": "UNAVAILABLE"
+  },
+  {
+    "case": "j",
+    "prevClose": null,
+    "ltp": 10500,
+    "prevOi": 1000,
+    "oi": 1100,
+    "classification": "UNAVAILABLE"
+  }
+]

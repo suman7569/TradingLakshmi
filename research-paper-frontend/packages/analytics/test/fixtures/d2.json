@@ -1,0 +1,72 @@
+{
+  "underlying": "NIFTY",
+  "expiry": "2026-12-31",
+  "asOf": "2026-12-04T12:00:00.000Z",
+  "spot": 11400,
+  "oiUnit": "UNITS",
+  "rows": [
+    {
+      "strike": 10000,
+      "ce": {
+        "oi": 10,
+        "volume": 0,
+        "ltp": null,
+        "prevClose": null,
+        "prevOi": null,
+        "prevOiSource": "UNAVAILABLE",
+        "lotSize": 75
+      },
+      "pe": {
+        "oi": 0,
+        "volume": 0,
+        "ltp": null,
+        "prevClose": null,
+        "prevOi": null,
+        "prevOiSource": "UNAVAILABLE",
+        "lotSize": 75
+      }
+    },
+    {
+      "strike": 11000,
+      "ce": {
+        "oi": 0,
+        "volume": 0,
+        "ltp": null,
+        "prevClose": null,
+        "prevOi": null,
+        "prevOiSource": "UNAVAILABLE",
+        "lotSize": 75
+      },
+      "pe": {
+        "oi": 0,
+        "volume": 0,
+        "ltp": null,
+        "prevClose": null,
+        "prevOi": null,
+        "prevOiSource": "UNAVAILABLE",
+        "lotSize": 75
+      }
+    },
+    {
+      "strike": 12000,
+      "ce": {
+        "oi": 0,
+        "volume": 0,
+        "ltp": null,
+        "prevClose": null,
+        "prevOi": null,
+        "prevOiSource": "UNAVAILABLE",
+        "lotSize": 75
+      },
+      "pe": {
+        "oi": 10,
+        "volume": 0,
+        "ltp": null,
+        "prevClose": null,
+        "prevOi": null,
+        "lotSize": 75,
+        "prevOiSource": "UNAVAILABLE"
+      }
+    }
+  ]
+}
