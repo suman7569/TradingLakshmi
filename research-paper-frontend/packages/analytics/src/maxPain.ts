@@ -22,6 +22,19 @@ interface Payout {
   amount: bigint;
 }
 
+function decimalFraction(value: number): { numerator: bigint; denominator: bigint } {
+  const [coefficient, exponentText] = value.toString().toLowerCase().split('e');
+  const [whole, fraction = ''] = coefficient?.split('.') ?? ['0'];
+  let numerator = BigInt(`${whole}${fraction}`);
+  let denominator = 10n ** BigInt(fraction.length);
+  const exponent = exponentText === undefined ? 0 : Number(exponentText);
+  if (exponent >= 0)
+    numerator *= 10n ** BigInt(exponent);
+  else
+    denominator *= 10n ** BigInt(-exponent);
+  return { numerator, denominator };
+}
+
 function intrinsicPayout(
   candidateStrike: number,
   rowStrike: number,
@@ -114,7 +127,11 @@ export function calculateMaxPain(
   }
 
   const partial = missingCells > 0;
-  if (missingCells / (rows.length * 2) > config.maxPain.maxNullShare)
+  const threshold = decimalFraction(config.maxPain.maxNullShare);
+  if (
+    BigInt(missingCells) * threshold.denominator >
+    threshold.numerator * BigInt(rows.length * 2)
+  )
     return {
       scope: 'FULL_EXPIRY',
       value: null,
