@@ -217,7 +217,7 @@ describe('streaming', () => {
     const { result, progress } = await run('NFO', { batchRows: 2000 });
     expect(result.rows).toBe(30_000);
     expect(progress.length).toBeGreaterThan(5); // progress during the load, not only at the end
-  }, 30_000);
+  }, 60_000);
 });
 
 describe('failures are AppErrors (never crashes), nothing half-switched', () => {

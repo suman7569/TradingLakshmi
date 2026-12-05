@@ -25,7 +25,7 @@ import { UnderlyingExpirySelectors } from './Selector';
 import { useKiteSetup } from '../kite/kiteSetupApi';
 import { LiveOptionChainTable } from './LiveOptionChainTable';
 import { AnalyticsPanel } from './AnalyticsPanel';
-import { readStoredAppSettings } from '../../core/settings';
+import { readStoredAppSettings } from '../../shared/appSettingsStorage';
 import { liveIndicatorText } from '../../shared/appState';
 import { marketSessionStatus } from '../../core/market/marketStatus';
 import type { AIContext, AIContextFreshness, AIContextMarketStatus } from '../../core/ai/aiContext';

@@ -3,7 +3,7 @@
 // the status bar - with zero console errors in any extension context.
 import { expect, test } from './fixtures';
 
-test('fresh profile: badge + tooltip from the worker, status bar in the side panel', async ({
+test('@fast @full fresh profile: badge + tooltip from the worker, status bar in the side panel', async ({
   context,
   extensionId,
   problems,

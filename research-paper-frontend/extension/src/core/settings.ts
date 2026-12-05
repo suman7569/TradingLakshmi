@@ -43,30 +43,10 @@ export function settingsExport(settings: AppSettings): string {
 
 export function settingsImport(text: string): AppSettings {
   const parsed = JSON.parse(text) as unknown;
-  if (
-    typeof parsed !== 'object' ||
-    parsed === null ||
-    !Object.hasOwn(parsed, 'settings')
-  )
+  if (typeof parsed !== 'object' || parsed === null || !Object.hasOwn(parsed, 'settings'))
     throw new Error('This is not an exported settings file.');
   const envelope = parsed as { settings: unknown };
   return parseAppSettings(envelope.settings);
 }
 
 export const APP_SETTINGS_STORAGE_KEY = 'ui.appSettings';
-
-export function readStoredAppSettings(
-  storage?: { getItem(key: string): string | null },
-): AppSettings {
-  try {
-    const browserStorage =
-      storage ??
-      (globalThis as unknown as {
-        localStorage?: { getItem(key: string): string | null };
-      }).localStorage;
-    const raw = browserStorage?.getItem(APP_SETTINGS_STORAGE_KEY) ?? null;
-    return raw === null ? DEFAULT_APP_SETTINGS : parseAppSettings(JSON.parse(raw));
-  } catch {
-    return DEFAULT_APP_SETTINGS;
-  }
-}

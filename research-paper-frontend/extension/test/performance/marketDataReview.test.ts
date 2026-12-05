@@ -1,3 +1,4 @@
+// Regression suite: full/nightly/manual. Timing-sensitive; never included in coverage or fast CI.
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {

@@ -1351,91 +1351,98 @@ is NOT VERIFIED (Step 0.2 blocked).
 | Acceptance criteria | Automated check: every manifest permission documented. |
 | Classification | Confirmed requirement |
 
-## 10. Traceability matrix
+## 10. Final traceability matrix - executed evidence only
 
-One row per requirement. Every cell is **Missing** - no code exists yet (Step 0.1 found the repository empty). Update cells to a file path / test name as work lands.
+This matrix is not based on planned test IDs or implementation presence. Evidence means an executed result:
 
-Step 1.8 (2026-11-29): the **Test** column now lists the **planned** test IDs from TEST_STRATEGY.md section 8 (`T-<REQ>-<type>`, types BU/BW/BI/BC/BA/BL backend, FU/FC/FP/FE extension, RV review, CI pipeline). Planned is not done; Status stays Missing until tests exist and pass.
+- **Verified**: relevant test(s) in a passed suite executed successfully.
+- **Partially verified**: only a subset of the requirement was executed.
+- **Blocked**: Docker/Testcontainers or another required environment prevented execution.
+- **Scope unresolved**: owner decision is still open.
+- **Not executed**: no relevant executable test result was recorded.
+- **Dropped**: explicitly removed.
 
-| Req | UI | Logic | Storage | API | Test | Status |
+Frontend: 666 fast or 669 full Vitest tests passed in the recorded runs. Backend: 198 unit/web tests passed; 52 Docker/Testcontainers IT tests were blocked with Docker unavailable. Step 12.2 suite split: Playwright fast tags list 3 tests, but no Playwright execution result is recorded here.
+
+| Req | Logic | UI | Storage | API | Test | Status |
 |---|---|---|---|---|---|---|
-| ACC-01 | Missing | Missing | Missing | Missing | Planned: T-ACC-01-{BU,BW,BI,BC,BA,BL,FC,FE} | Missing |
-| ACC-02 | Missing | Missing | Missing | Missing | Planned: T-ACC-02-{BU,BW,BI,BC,BA,FE} | Missing |
-| ACC-03 | Missing | Missing | Missing | Missing | Planned: T-ACC-03-{BU,BW,BI,BC,BA,BL,FC,FE} | Missing |
-| ACC-04 | Missing | Missing | Missing | Missing | Planned: T-ACC-04-{BW,BI,BC,FU} | Missing |
-| ACC-05 | Missing | Missing | Missing | Missing | Planned: T-ACC-05-{BU,BI,BC,BA,BL,FU} | Missing |
-| ACC-06 | Missing | Missing | Missing | Missing | Planned: T-ACC-06-{BU,BW,BI,BC,BA} | Missing |
-| ACC-07 | Missing | Missing | Missing | Missing | Planned: T-ACC-07-{BU,BI,BC,BA,FE} | Missing |
-| ACC-08 | Missing | Missing | Missing | Missing | Planned: T-ACC-08-{BU,BW,BI,BC,BA,FC} | Missing |
-| ACC-09 | Missing | Missing | Missing | Missing | Planned: T-ACC-09-{BU,BI,BC,BA,FC} | Missing |
-| ACC-10 | Missing | Missing | Missing | Missing | Planned: T-ACC-10-{BU,BW,BI,BC,BA,FC} | Missing |
-| ACC-11 | Missing | Missing | Missing | Missing | Planned: T-ACC-11-{BU,BI,BC,BA,FC} | Missing |
-| ACC-12 | Missing | Missing | Missing | Missing | Planned: T-ACC-12-{BW,BI,BC,FC} | Missing |
-| ACC-13 | Missing | Missing | Missing | Missing | Planned: T-ACC-13-{BW,BI,BC,BA,FC} | Missing |
-| ACC-14 | Missing | Missing | Missing | Missing | Planned: T-ACC-14-{BU,BI,BC,FC} | Missing |
-| ACC-15 | Missing | Missing | Missing | Missing | Planned: T-ACC-15-{BU,BI,BC,BA,FC,FE} | Missing |
-| ACC-16 | Missing | Missing | Missing | Missing | Planned: T-ACC-16-{BU,BI,BC,BA,FC} | Missing |
-| ACC-17 | Missing | Missing | Missing | Missing | Planned: T-ACC-17-{BU,BI,BC,FC} | Missing |
-| KITE-01 | Missing | Missing | Missing | Missing | Planned: T-KITE-01-{FC,FE} | Missing |
-| KITE-02 | Missing | Missing | Missing | Missing | Planned: T-KITE-02-{FU,FP,FC} | Missing |
-| KITE-03 | Missing | Missing | Missing | Missing | Planned: T-KITE-03-{FU,FE} | Missing |
-| KITE-04 | Missing | Missing | Missing | Missing | Planned: T-KITE-04-{FU,FE} | Missing |
-| KITE-05 | Missing | Missing | Missing | Missing | Planned: T-KITE-05-{FU,FE} | Missing |
-| KITE-06 | Missing | Missing | Missing | Missing | Planned: T-KITE-06-{FU,FE} | Missing |
-| KITE-07 | Missing | Missing | Missing | Missing | Planned: T-KITE-07-{FU,FC} | Missing |
-| KITE-08 | Missing | Missing | Missing | Missing | Planned: T-KITE-08-{FU,FP} | Missing |
-| MKT-01 | Missing | Missing | Missing | Missing | Planned: T-MKT-01-{FU,FE} | Missing |
-| MKT-02 | Missing | Missing | Missing | Missing | Planned: T-MKT-02-{FU} | Missing |
-| MKT-03 | Missing | Missing | Missing | Missing | Planned: T-MKT-03-{FU,FE} | Missing |
-| MKT-04 | Missing | Missing | Missing | Missing | Planned: T-MKT-04-{FU,FP} | Missing |
-| MKT-05 | Missing | Missing | Missing | Missing | Planned: T-MKT-05-{FU,FP,FE} | Missing |
-| MKT-06 | Missing | Missing | Missing | Missing | Planned: T-MKT-06-{FU,FP} | Missing |
-| MKT-07 | Missing | Missing | Missing | Missing | Planned: T-MKT-07-{FU,FP} | Missing |
-| MKT-08 | Missing | Missing | Missing | Missing | Planned: T-MKT-08-{FU,FE} | Missing |
-| ANA-01 | Missing | Missing | Missing | Missing | Planned: T-ANA-01-{FU,FP} | Missing |
-| ANA-02 | Missing | Missing | Missing | Missing | Planned: T-ANA-02-{FU,FP} | Missing |
-| ANA-03 | Missing | Missing | Missing | Missing | Planned: T-ANA-03-{FU,FP} | Missing |
-| ANA-04 | Missing | Missing | Missing | Missing | Planned: T-ANA-04-{FU,FP} | Missing |
-| ANA-05 | Missing | Missing | Missing | Missing | Planned: T-ANA-05-{FU,FP} | Missing |
-| ANA-06 | Missing | Missing | Missing | Missing | Planned: T-ANA-06-{FU,FP} | Missing |
-| ANA-07 | Missing | Missing | Missing | Missing | Planned: T-ANA-07-{FU,FE} | Missing |
-| UI-01 | Missing | Missing | Missing | Missing | Planned: T-UI-01-{FC,FE} | Missing |
-| UI-02 | Missing | Missing | Missing | Missing | Planned: T-UI-02-{FC} | Missing |
-| UI-03 | Missing | Missing | Missing | Missing | Planned: T-UI-03-{FC,FE} | Missing |
-| UI-04 | Missing | Missing | Missing | Missing | Planned: T-UI-04-{FC} | Missing |
-| UI-05 | Missing | Missing | Missing | Missing | Planned: T-UI-05-{FC} | Missing |
-| UI-06 | Missing | Missing | Missing | Missing | Planned: T-UI-06-{FC,FE} | Missing |
-| UI-07 | Missing | Missing | Missing | Missing | Planned: T-UI-07-{FC,FE} | Missing |
-| UI-08 | Missing | Missing | Missing | Missing | Planned: T-UI-08-{FC,FE} | Missing |
-| UI-09 | Missing | Missing | Missing | Missing | Planned: T-UI-09-{FC,FE,RV} | Missing |
-| UI-10 | Missing | Missing | Missing | Missing | Planned: T-UI-10-{FC} | Missing |
-| UI-11 | Dropped (ADR-022) | Dropped | Dropped | Dropped | Dropped | Dropped |
-| AI-01 | Missing | Missing | Missing | Missing | Planned: T-AI-01-{FU,FC,FE} | Missing |
-| AI-02 | Missing | Missing | Missing | Missing | Planned: T-AI-02-{FU,FE} | Missing |
-| AI-03 | Missing | Missing | Missing | Missing | Planned: T-AI-03-{FU,FE} | Missing |
-| AI-04 | Missing | Missing | Missing | Missing | Planned: T-AI-04-{FU,FE} | Missing |
-| AI-05 | Missing | Missing | Missing | Missing | Planned: T-AI-05-{FU,FE} | Missing |
-| AI-06 | Missing | Missing | Missing | Missing | Planned: T-AI-06-{FU,FP} | Missing |
-| AI-07 | Missing | Missing | Missing | Missing | Planned: T-AI-07-{FU} | Missing |
-| AI-08 | Missing | Missing | Missing | Missing | Planned: T-AI-08-{FU,FE} | Missing |
-| ADV-01 | Missing | Missing | Missing | Missing | Planned: T-ADV-01-{FU,FP} | Missing |
-| ADV-02 | Missing | Missing | Missing | Missing | Planned: T-ADV-02-{FU,FC} | Missing |
-| ADV-03 | Missing | Missing | Missing | Missing | Planned: T-ADV-03-{FU,FC,BI,BC} | Missing |
-| ADV-04 | Missing | Missing | Missing | Missing | Planned: T-ADV-04-{FU,FC} | Missing |
-| ADV-05 | Missing | Missing | Missing | Missing | Planned: T-ADV-05-{BI,BC,BA,FU} | Missing |
-| ADV-06 | Missing | Missing | Missing | Missing | Planned: T-ADV-06-{FU} | Missing |
-| ADV-07 | Missing | Missing | Missing | Missing | — | Missing |
-| ADV-08 | Missing | Missing | Missing | Missing | — | Missing |
-| OPS-01 | Missing | Missing | Missing | Missing | Planned: T-OPS-01-{BU,FU} | Missing |
-| OPS-02 | Missing | Missing | Missing | Missing | Planned: T-OPS-02-{BW,FU} | Missing |
-| OPS-03 | Missing | Missing | Missing | Missing | Planned: T-OPS-03-{RV} | Missing |
-| OPS-04 | Missing | Missing | Missing | Missing | Planned: T-OPS-04-{CI} | Missing |
-| OPS-05 | Missing | Missing | Missing | Missing | Planned: T-OPS-05-{CI,RV} | Missing |
-| LEG-01 | Missing | Missing | Missing | Missing | Planned: T-LEG-01-{FC,RV} | Missing |
-| LEG-02 | Missing | Missing | Missing | Missing | Planned: T-LEG-02-{RV} | Missing |
-| LEG-03 | Missing | Missing | Missing | Missing | Planned: T-LEG-03-{RV} | Missing |
-| LEG-04 | Missing | Missing | Missing | Missing | Planned: T-LEG-04-{RV} | Missing |
-| LEG-05 | Missing | Missing | Missing | Missing | Planned: T-LEG-05-{CI} | Missing |
+| ACC-01 | Verified: RegistrationServiceTest, AuthControllerTest | Executed: account.test.tsx | Not executed: MySQL repository write | Partially: web-layer pass; Docker IT blocked | `AuthControllerTest`, `RegistrationServiceTest`, `account.test.tsx` | Partially verified |
+| ACC-02 | Verified: EmailVerificationServiceTest, PasswordResetServiceTest | Executed: forgot/reset account tests | Not executed: MySQL token persistence IT | Executed in web-unit slice: AuthControllerTest | `EmailVerificationServiceTest`, `PasswordResetServiceTest`, `AuthControllerTest`, `account.test.tsx` | Partially verified |
+| ACC-03 | Verified: LoginServiceTest, LockoutServiceTest, JwtSecurityTest | Executed: account login tests | Not executed: MySQL session IT | Executed in web-unit slice: AuthControllerTest | `LoginServiceTest`, `LockoutServiceTest`, `JwtSecurityTest`, `AuthControllerTest`, `account.test.tsx` | Partially verified |
+| ACC-04 | Verified: SessionServiceTest, account screen bus tests | Executed: sign-out/revoke UI | Not executed: MySQL | Executed in web-unit slice: AccountControllerTest | `SessionServiceTest`, `AccountControllerTest`, `account.test.tsx` | Partially verified |
+| ACC-05 | Verified: SessionServiceTest refresh reuse/rotation | Executed: account session UI | Not executed: MySQL concurrency IT | Executed in web-unit slice: AuthControllerTest | `SessionServiceTest`, `AuthControllerTest`, `account.test.tsx` | Partially verified |
+| ACC-06 | Verified: EmailVerificationServiceTest, PasswordResetServiceTest | Executed: account reset UI | Not executed: token repository IT blocked | Executed in web-unit slice: AuthControllerTest | `EmailVerificationServiceTest`, `PasswordResetServiceTest`, `AuthControllerTest` | Partially verified |
+| ACC-07 | Verified: AccountServiceTest, SessionServiceTest | Executed: account session UI | Not executed: MySQL | Executed in web-unit slice: AccountControllerTest | `AccountServiceTest`, `SessionServiceTest`, `AccountControllerTest`, `account.test.tsx` | Partially verified |
+| ACC-08 | Verified: AccountServiceTest change password | Executed: account change-password UI | Not executed: MySQL | Executed in web-unit slice: AccountControllerTest | `AccountServiceTest`, `AccountControllerTest`, `account.test.tsx` | Partially verified |
+| ACC-09 | Verified: AccountServiceTest email change | Executed: account email UI | Not executed: MySQL | Executed in web-unit slice: AccountControllerTest | `AccountServiceTest`, `AccountControllerTest`, `account.test.tsx` | Partially verified |
+| ACC-10 | Not executed | Not executed | Not executed | Not executed | No executed test | Scope unresolved |
+| ACC-11 | Not executed | Not executed | Not executed | Not executed | No executed test | Scope unresolved |
+| ACC-12 | Verified: account DTO/controller tests | Executed: account screen tests | Not executed: MySQL | Executed in web-unit slice: AccountControllerTest | `AccountControllerTest`, `account.test.tsx` | Partially verified |
+| ACC-13 | Verified: SessionServiceTest, SecurityEventQueryServiceTest | Executed: account session/event UI | Not executed: MySQL | Executed in web-unit slice: AccountControllerTest | `SessionServiceTest`, `SecurityEventQueryServiceTest`, `account.test.tsx` | Partially verified |
+| ACC-14 | Verified: SecurityEventQueryServiceTest, A1GuardTest | Executed: account test | Not executed: MySQL IT blocked | Executed in web-unit slice: AccountControllerTest | `SecurityEventQueryServiceTest`, `A1GuardTest`, `AccountControllerTest` | Partially verified |
+| ACC-15 | Verified: DeletionServiceTest, AccountServiceTest | Executed: delete UI | Not executed: MySQL cascade/delete IT blocked | Executed in web-unit slice: AccountControllerTest | `DeletionServiceTest`, `AccountServiceTest`, `AccountControllerTest`, `account.test.tsx` | Partially verified |
+| ACC-16 | Verified: ExportServiceTest, AccountServiceTest | Executed: export UI | Not executed: MySQL IT blocked | Executed in web-unit slice: AccountControllerTest | `ExportServiceTest`, `AccountServiceTest`, `AccountControllerTest`, `account.test.tsx` | Partially verified |
+| ACC-17 | Verified: AccountServiceTest, DeletionServiceTest | Executed: account UI | Not executed: MySQL | Executed in web-unit slice: AccountControllerTest | `AccountServiceTest`, `DeletionServiceTest`, `AccountControllerTest` | Partially verified |
+| KITE-01 | Verified: Kite setup/login logic tests | Executed: kiteWizard.test.tsx, kiteConnect.test.tsx | Verified: vault/setup tests | Not executed: real Kite API | `kiteSetup.test.ts`, `kiteWizard.test.tsx`, `kiteLogin.test.ts` | Partially verified |
+| KITE-02 | Verified: vault core tests | Executed: vault cards | Verified: vault tests | Not executed: real Kite API | `core/vault.test.ts`, `vaultHardening.test.ts`, `sidepanel/vault.test.tsx` | Verified |
+| KITE-03 | Verified: Kite login/connection tests | Executed: kiteConnect.test.tsx | Verified: vault unlock then connect | Not executed: real Kite login | `kiteLogin.test.ts`, `kiteConnection.test.ts`, `kiteConnect.test.tsx` | Partially verified |
+| KITE-04 | Verified: Kite REST checksum/token allow-list tests | Executed: Kite setup/connect UI | Verified: vault credential storage tests | Mocked REST executed | `kiteRest.test.ts`, `reviewFixes.test.ts`, `kiteConnect.test.tsx` | Verified |
+| KITE-05 | Verified: sessionExpiry.test.ts | Executed: expiry state UI | Verified: session expiry storage logic | Not executed: real Kite API | `sessionExpiry.test.ts`, `kiteConnect.test.tsx` | Partially verified |
+| KITE-06 | Verified: Kite connection/disconnect tests | Executed: disconnect UI | Verified: vault disconnect behavior | Mocked REST executed | `kiteConnection.test.ts`, `kiteConnect.test.tsx` | Verified |
+| KITE-07 | Verified: vault/wipe tests | Executed: forget confirmation UI | Verified: vault keys/settings wipe tests | Mocked Kite invalidate executed | `vaultHardening.test.ts`, `kiteConnect.test.tsx` | Verified |
+| KITE-08 | Verified: connection machine and WS manager | Executed: status bar and Kite UI | Not executed: real persisted session | Mocked WS/REST executed | `connectionMachine.test.ts`, `kiteWebSocketManager.test.ts`, `kiteConnect.test.tsx` | Verified |
+| MKT-01 | Verified: instruments loader/job tests | Executed: instruments card | Verified: instrument list storage | Mocked REST executed | `instrumentsLoader.test.ts`, `instrumentsJob.test.ts`, `instruments.test.tsx` | Verified |
+| MKT-02 | Verified: universe tests | Executed: selector universe tests | Verified: supplied universe only | Not executed | `universe.test.ts`, `selector.test.tsx` | Verified |
+| MKT-03 | Verified: Kite REST quote tests | Executed: instrument/chain UI | Verified: instrument quote storage | Mocked REST executed | `kiteRest.test.ts`, `instruments.test.tsx`, `optionChain.test.ts` | Verified |
+| MKT-04 | Verified: optionChain and analytics window tests | Executed: live chain and selector UI | Verified: option quote merge | Mocked WS/REST executed | `optionChain.test.ts`, `liveOptionChainTable.test.tsx`, `selector.test.tsx` | Verified |
+| MKT-05 | Verified: kiteTicks and WS manager tests | Executed: market status/live chain UI | Verified: tick freshness merge | Mocked WS executed | `kiteTicks.test.ts`, `kiteWebSocketManager.test.ts`, `marketStatus.test.tsx` | Verified |
+| MKT-06 | Verified: optionChain subscription diff tests | Executed: live chain UI | Not executed: real storage | Mocked WS executed | `optionChain.test.ts`, `liveOptionChainTable.test.tsx` | Verified |
+| MKT-07 | Verified: marketStatus.test.ts | Executed: market status panel | Verified: snapshot state | Not executed | `marketStatus.test.ts`, `marketStatus.test.tsx` | Verified |
+| MKT-08 | Verified: optionChain and marketStatus tests | Executed: stale-state UI | Verified: stale timestamp merge | Mocked WS/REST executed | `optionChain.test.ts`, `marketStatus.test.tsx` | Verified |
+| ANA-01 | Verified: pcr fixtures and properties | Executed: analytics panel | Not applicable | Not applicable | `pcr.test.ts`, `property.test.ts`, `analyticsPanel.test.tsx` | Verified |
+| ANA-02 | Verified: maxPain fixtures and properties | Executed: analytics panel | Not applicable | Not applicable | `maxPain.test.ts`, `property.test.ts`, `analyticsPanel.test.tsx` | Verified |
+| ANA-03 | Verified: oiChange fixtures | Executed: analytics panel | Not applicable | Not applicable | `oiChange.test.ts`, `analyticsPanel.test.tsx` | Verified |
+| ANA-04 | Verified: buildUp, buildUpSummary fixtures | Executed: analytics panel | Not applicable | Not applicable | `buildUp.test.ts`, `buildUpSummary.test.ts`, `analyticsPanel.test.tsx` | Verified |
+| ANA-05 | Verified: supportResistance fixtures | Executed: analytics panel | Not applicable | Not applicable | `supportResistance.test.ts`, `analyticsPanel.test.tsx` | Verified |
+| ANA-06 | Verified: marketStance fixtures and properties | Executed: analytics panel | Not applicable | Not applicable | `marketStance.test.ts`, `property.test.ts`, `analyticsPanel.test.tsx` | Verified |
+| ANA-07 | Verified: snapshot-related IDB tests | Executed: analytics state | Verified: appDb/IDB tests | Not applicable | `idb.test.ts`, `analyticsPanel.test.tsx` | Partially verified |
+| UI-01 | Verified: shell/bus logic | Executed: shell and popup tests | Not executed | Not applicable | `shell.test.tsx`, `popupReview.test.tsx`, `round-trip E2E listed but not executed` | Verified |
+| UI-02 | Verified: universe/optionChain logic | Executed: selector.test.tsx | Verified: supplied data only | Not applicable | `selector.test.tsx`, `universe.test.ts` | Verified |
+| UI-03 | Verified: live-chain rerender logic | Executed: live chain and axe tests | Verified: quote merge | Not applicable | `liveOptionChainTable.test.tsx` | Verified |
+| UI-04 | Verified: analytics summary | Executed: analytics panel tests | Not applicable | Not applicable | `analyticsPanel.test.tsx` | Verified |
+| UI-05 | Verified: table/analytics logic | Executed: analytics/table alternatives | Not applicable | Not applicable | `analyticsPanel.test.tsx`, `liveOptionChainTable.test.tsx` | Verified |
+| UI-06 | Verified: settings/storage logic | Executed: settings/AI settings tests | Verified: appSettingsStorage tests | Not applicable | `settingsOnboarding.test.tsx`, `aiSettings.test.tsx`, `appSettingsStorage.test.ts` | Verified |
+| UI-07 | Verified: account/Kite state logic | Executed: onboarding/Kite UI | Verified: vault/settings storage | Mocked account bus | `settingsOnboarding.test.tsx`, `kiteWizard.test.tsx`, `account.test.tsx` | Verified |
+| UI-08 | Verified: app-state and Kite state | Executed: appState/shell/market UI | Verified: relevant state stores | Mocked bus | `appState.test.ts`, `shell.test.tsx`, `kiteConnect.test.tsx`, `marketStatus.test.tsx` | Verified |
+| UI-09 | Verified: axe/keyboard test logic | Executed: shell, wizard, popup, vault, settings axe tests | Not applicable | Not applicable | Component suites; manual walkthrough not executed | Partially verified |
+| UI-10 | Verified: theme/component tests | Executed: shell/settings axe tests | Not applicable | Not applicable | `shell.test.tsx`, `settingsOnboarding.test.tsx` | Verified |
+| UI-11 | Dropped | Dropped | Dropped | Dropped | ADR-022 | Dropped |
+| AI-01 | Verified: key setup/client setup tests | Executed: AI settings UI | Verified: vault/key storage tests | Mocked Gemini header calls | `aiSetupHandlers.test.ts`, `geminiClient.test.ts`, `aiSettings.test.tsx` | Verified |
+| AI-02 | Verified: Gemini client tests | Executed: AI settings/panel | Verified: no key plaintext tests | Mocked Gemini REST/SSE | `geminiClient.test.ts`, `aiSettings.test.tsx`, `aiPanel.test.tsx` | Verified |
+| AI-03 | Verified: AI context builder tests | Executed: analytics Explain UI | Verified: context only | Mocked prompt flow | `aiContext.test.ts`, `analyticsPanel.test.tsx`, `aiPanel.test.tsx` | Verified |
+| AI-04 | Verified: prompt template tests | Executed: AI panel | Not applicable | Mocked model | `promptTemplates.test.ts`, `aiPanel.test.tsx` | Verified |
+| AI-05 | Verified: prompt/guard tests | Executed: AI panel | Verified: chat/history settings | Mocked model | `promptTemplates.test.ts`, `aiPanel.test.tsx` | Verified |
+| AI-06 | Verified: prompt guard tests | Executed: AI panel states | Verified: usage/cooldown storage | Mocked Gemini | `promptTemplates.test.ts`, `cooldown.test.ts`, `aiPanel.test.tsx` | Verified |
+| AI-07 | Verified: usage/cooldown tests | Executed: AI settings/panel | Verified: counters persisted | Mocked Gemini | `usage.test.ts`, `cooldown.test.ts`, `aiSettings.test.tsx`, `aiPanel.test.tsx` | Verified |
+| AI-08 | Verified: Gemini setup and panel tests | Executed: AI switch/panel | Verified: kill switch storage | Mocked/no Google call when off | `aiSetupHandlers.test.ts`, `aiSettings.test.tsx`, `aiPanel.test.tsx` | Verified |
+| ADV-01 | Not executed | Not executed | Not executed | Not executed | No executed test | Not executed |
+| ADV-02 | Not executed | Not executed | Not executed | Not executed | No executed test | Not executed |
+| ADV-03 | Not executed | Not executed | Not executed | Backend IT not executed | No executed test | Not executed |
+| ADV-04 | Not executed | Not executed | Not executed | Not executed | No executed test | Not executed |
+| ADV-05 | Not executed | Not executed | Not executed | Backend IT not executed | No executed test | Not executed |
+| ADV-06 | Not executed | Not executed | Not executed | Not executed | No executed test | Not executed |
+| ADV-07 | Not executed | Not executed | Not executed | Not executed | No automated test planned or executed | Scope unresolved |
+| ADV-08 | Not executed | Not executed | Not executed | Not executed | No automated test planned or executed | Deferred |
+| OPS-01 | Verified: backend redactor and frontend security review | Executed: security UI tests | Verified: secret scan tests | No secret-bearing API calls executed | `LogRedactorTest`, `JsonLogRedactionTest`, `securityReview.test.ts`, `vaultHardening.test.ts` | Verified |
+| OPS-02 | Verified: AppError/logger tests | Executed: component error states | Not applicable | Mocked API client pass | `appError.test.ts`, `apiClient.test.ts` | Verified |
+| OPS-03 | Not executed | Not executed | No restore drill executed | Not applicable | No executed restore test | Not executed |
+| OPS-04 | Verified locally: fast/full frontend suite split | Suite scripts verified locally | Not applicable | Backend fast Maven pass | `Step 12.2 commands; GitHub workflow itself not executed` | Partially verified |
+| OPS-05 | Not executed | Not executed | Not executed | Not executed | No release drill execution | Not executed |
+| LEG-01 | Verified: settings/disclaimer UI tests | Executed: settings/onboarding/AI UI | Not applicable | Not applicable | `settingsOnboarding.test.tsx`, `aiPanel.test.tsx`, `aiSettings.test.tsx`; legal review not executed | Partially verified |
+| LEG-02 | Not executed | Not executed | Not executed | Not executed | No policy-diff test/review executed | Not executed |
+| LEG-03 | Not executed | Manual owner/lawyer review not executed | Not applicable | Not applicable | No executed review evidence | Not executed |
+| LEG-04 | Not executed | Not executed | Not applicable | Not applicable | No executed review evidence | Not executed |
+| LEG-05 | Verified: architecture/permission source scan tests | Not applicable | Not applicable | Not applicable | `architecture.test.ts`, `securityReview.test.ts` | Partially verified |
 
 ## 11. Recommended extra features
 

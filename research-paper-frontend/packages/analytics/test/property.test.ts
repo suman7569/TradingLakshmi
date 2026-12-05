@@ -1,3 +1,4 @@
+// Regression suite: full/nightly. This fast-check property suite is excluded from fast CI.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { calculateMarketStance, type MarketStanceInput } from '../src/marketStance';
@@ -36,9 +37,9 @@ describe('analytics fast properties', () => {
             })),
           };
           const result = calculatePcr(snapshot, 'OI');
-          expect(result.value === null || (Number.isFinite(result.value) && result.value >= 0)).toBe(
-            true,
-          );
+          expect(
+            result.value === null || (Number.isFinite(result.value) && result.value >= 0),
+          ).toBe(true);
         },
       ),
     );
@@ -68,11 +69,8 @@ describe('analytics fast properties', () => {
             })),
           };
           const result = calculateMaxPain(snapshot);
-          expect(
-            result.value === null || sortedStrikes.includes(result.value),
-          ).toBe(true);
-          for (const payout of result.payouts)
-            expect(BigInt(payout.payoutPaise) >= 0n).toBe(true);
+          expect(result.value === null || sortedStrikes.includes(result.value)).toBe(true);
+          for (const payout of result.payouts) expect(BigInt(payout.payoutPaise) >= 0n).toBe(true);
         },
       ),
     );

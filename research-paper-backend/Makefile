@@ -12,7 +12,7 @@ MVNW    = cd $(BE) && ./mvnw -B
 ITS_FLAG = $(if $(SKIP_ITS),-DskipITs,)
 
 .DEFAULT_GOAL := help
-.PHONY: help be-run be-test fe-dev fe-build fe-test e2e e2e-account lint-all migrate check-fe check-be
+.PHONY: help be-run be-test be-test-fast be-test-full fe-dev fe-build fe-test fe-test-fast fe-test-full e2e e2e-fast e2e-full e2e-account lint-all migrate check-fe check-be
 
 help: ## List the targets
 	@echo "Frontend dir: $(or $(FE_DIR),<not found - set FE_DIR>)"
@@ -33,6 +33,12 @@ be-run: check-be ## Run backend on localhost:8080 (profile local; requires exter
 be-test: check-be ## Backend build + tests (integration tests need Docker; SKIP_ITS=1 skips them)
 	$(MVNW) verify $(ITS_FLAG)
 
+be-test-fast: check-be ## Backend fast CI subset (unit + web slice; skip Testcontainers IT)
+	cd $(BE) && ./mvnw -B -DskipITs verify
+
+be-test-full: check-be ## Backend full/nightly suite (unit + web slice + Testcontainers IT)
+	cd $(BE) && ./mvnw -B verify
+
 fe-dev: check-fe ## Extension dev server with hot reload (load extension/dist-dev unpacked)
 	cd $(FE_DIR) && pnpm --filter @ocl/extension dev
 
@@ -42,8 +48,20 @@ fe-build: check-fe ## Production build of the extension + bundle scan
 fe-test: check-fe ## Frontend unit tests (Vitest)
 	cd $(FE_DIR) && pnpm test
 
+fe-test-fast: check-fe ## Frontend fast CI subset (excludes property/performance)
+	cd $(FE_DIR) && pnpm test:fast
+
+fe-test-full: check-fe ## Frontend full/nightly suite
+	cd $(FE_DIR) && pnpm test:full
+
 e2e: fe-build ## Build, then Playwright end-to-end tests against the built extension
 	cd $(FE_DIR) && pnpm --filter @ocl/extension test:e2e
+
+e2e-fast: fe-build ## Playwright fast smoke subset (@fast)
+	cd $(FE_DIR) && pnpm --filter @ocl/extension test:e2e:fast
+
+e2e-full: fe-build ## Playwright full/manual/nightly suite
+	cd $(FE_DIR) && pnpm --filter @ocl/extension test:e2e:full
 
 e2e-account: check-fe ## Account e2e against a running backend and externally provided MySQL + SMTP
 	cd $(FE_DIR) && OCL_API_BASE_URL=http://localhost:8080 pnpm --filter @ocl/extension build && \

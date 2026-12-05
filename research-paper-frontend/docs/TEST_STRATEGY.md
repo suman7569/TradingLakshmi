@@ -210,19 +210,41 @@ Coverage is a floor, not a goal; security-critical paths additionally need
 the named BA/FU tests above. `[PI]` Mutation testing (PIT for backend auth,
 Stryker for analytics) as a nightly job.
 
+Run frontend coverage with `pnpm test:coverage`; the strict wall-clock market
+review is run separately with `pnpm test:performance`, because coverage
+collection and host contention make its 50 ms timing assertion unstable.
+Backend `./mvnw verify` writes the
+JaCoCo HTML/XML report under `target/site/jacoco`; integration coverage needs
+the Testcontainers Docker environment described above.
+
 ## 6. How each test type runs in CI (GitHub Actions, OPS-04 `[TA]`)
 
 | Workflow / job | Trigger | Steps | Types |
 |---|---|---|---|
-| `backend.yml` / build-test | Every push/PR on `backend` | `./mvnw -B verify` (surefire: BU, BW; failsafe: BI, BA, BC with Testcontainers - Docker is available on GitHub-hosted Ubuntu runners `[TA]`); JaCoCo gate; Enforcer (no H2); jar scan; migration-edit check; OpenAPI lint + springdoc diff | BU BW BI BA BC CI |
+| `backend.yml` / build-test | Every push/PR on `backend` | Fast: `./mvnw -B -DskipITs verify` (surefire BU/BW); nightly/manual: `./mvnw -B verify` (adds failsafe BI/BA/BC with Docker/Testcontainers); JaCoCo; Enforcer; migration-edit check | BU BW BI BA BC CI |
 | `backend.yml` / security | Every PR | OWASP dependency check, secret scan | CI |
 | `backend-load.yml` | Nightly + manual | docker-compose up; Gatling scenarios; publish report | BL |
-| `frontend.yml` / check | Every push/PR on `frontend` | `pnpm install --frozen-lockfile`; Prettier; ESLint; `pnpm typecheck`; Vitest (FU, FC, FP fixed seed); coverage gates still to add | FU FC FP |
+| `frontend.yml` / check | Every push/PR on `frontend` | `pnpm install --frozen-lockfile`; Prettier; ESLint; `pnpm typecheck`; `pnpm test:fast` (FU/FC; property/performance excluded) | FU FC |
 | `frontend.yml` / build | Every PR | `vite build` (prod); `scan-bundle.mjs`; manifest-vs-permissions check; `npm audit` | CI |
-| `frontend.yml` / e2e | Every PR (smoke: onboarding, chain live, expiry, hand-off) | build e2e mode; start mocks; Playwright under xvfb | FE |
-| `frontend-nightly.yml` | Nightly | full Playwright suite; fast-check random seeds; mutation tests | FE FP |
-| (Step 2.6 status) | - | Implemented so far: frontend check/build/audit, backend verify + dependency-check, secret-scan - see docs/CI.md; e2e, coverage gates, OpenAPI diff, jar scan, migration check still to come | - |
+| `frontend.yml` / e2e | Every push/PR | Fast smoke only: Playwright tests tagged `@fast` | FE |
+| `frontend.yml` / e2e | Nightly schedule + manual dispatch | Full Playwright suite, plus mock-Kite instruments test; full Vitest suite is also available via `pnpm test:full` | FE FU FC FP |
 | All workflows | - | Actions pinned to commit SHA; no secrets needed (no real Kite/Gemini calls in CI) | - |
+
+### Step 12.2 - regression suite split
+
+The suite is split at file/test tags rather than by silently skipping failures.
+
+| Suite | Vitest selection | Backend selection | Playwright selection | Trigger |
+|---|---|---|---|---|
+| Fast CI | `pnpm test:fast`: all FU/FC files except `property.test.ts` and `marketDataReview.test.ts` | `./mvnw -B -DskipITs verify`: unit, web slice, formatting, JaCoCo | `pnpm --filter @ocl/extension test:e2e:fast`: test titles containing `@fast` | Every push/PR |
+| Full/nightly | `pnpm test:full`: includes property and timing tests | `./mvnw -B verify`: adds Testcontainers `*IT.java` | `pnpm --filter @ocl/extension test:e2e:full`: all Playwright tests | Daily schedule + manual dispatch |
+| Coverage | `pnpm test:coverage`: fast files only; `pnpm test:coverage:full`: property included, timing test excluded | `./mvnw verify` with Docker | - | Fast PR or manual/nightly |
+
+Tagging rules:
+- Files tagged with comments `Regression suite: full/nightly` are not part of `test:fast`.
+- The Playwright titles of the smoke cases contain `@fast @full`; expensive or stateful cases contain `@full`.
+- Backend `*IT.java` classes are the full-suite group; Maven `-DskipITs` must be used only for the explicit fast run, never silently in full CI.
+- Untested or unresolved requirement rows are not promoted to covered by this split.
 
 Real Kite or Gemini calls are **never** part of CI; they are manual owner-
 approved checks recorded in EXTERNAL_FACTS (CLAUDE.md "Never do without

@@ -43,7 +43,8 @@ corepack enable
 pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
-pnpm test        # unit tests (Vitest)
+pnpm test:fast   # fast CI subset (Vitest)
+pnpm test:full   # full suite, including property/performance
 ```
 
 ### Backend branch
@@ -64,7 +65,7 @@ Full fresh-machine guide (Windows/Mac/Linux, Docker services, seed user, common 
 
 - Extension: see [extension/README.md](extension/README.md) - `pnpm --filter @ocl/extension build`, then load `extension/dist` unpacked (dev: `pnpm --filter @ocl/extension dev`).
 - Backend locally: `cd backend && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` (needs a local MySQL 8.4 at `localhost:3306/optionchain` - docker-compose comes with the persistence step). Health: `GET /actuator/health`, `/actuator/health/readiness`.
-- Tests: see [docs/TEST_STRATEGY.md](docs/TEST_STRATEGY.md). Frontend: `pnpm test` (unit, repo root); `pnpm --filter @ocl/extension test:e2e` after a build (Playwright). Backend: `./mvnw verify`.
+- Tests: see [docs/TEST_STRATEGY.md](docs/TEST_STRATEGY.md). Frontend: `pnpm test:fast` for CI, `pnpm test:full` for nightly/manual, `pnpm test:coverage` for fast coverage, and `pnpm test:coverage:full` for the property-inclusive coverage run. Playwright: `pnpm --filter @ocl/extension test:e2e:fast` for smoke or `test:e2e:full` for the complete suite. Backend: `./mvnw -DskipITs verify` for fast, `./mvnw verify` for full Docker/Testcontainers.
 
 ## Secrets
 

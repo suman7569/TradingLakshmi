@@ -10,7 +10,9 @@
     "build:dev": "vite build --mode development",
     "scan": "node ../scripts/scan-bundle.mjs dist",
     "typecheck": "tsc -p tsconfig.json && tsc -p src/tsconfig.json && tsc -p src/core/tsconfig.json && tsc -p src/workers/tsconfig.json && tsc -p test/tsconfig.json && tsc -p e2e/tsconfig.json",
-    "test:e2e": "playwright test"
+    "test:e2e": "pnpm run test:e2e:fast",
+    "test:e2e:fast": "playwright test --grep @fast",
+    "test:e2e:full": "playwright test"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.6",

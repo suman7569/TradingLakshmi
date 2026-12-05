@@ -2,7 +2,7 @@
 // Static scan of every non-UI source file (ESLint enforces the same rule while editing,
 // and extension/src/core is also type-checked with lib WebWorker - no DOM types at all).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -21,7 +21,7 @@ const NON_UI_ROOTS = [
 const FORBIDDEN: [string, RegExp][] = [
   ['imports react', /from\s+['"]react(?:-dom)?(?:\/[^'"]*)?['"]|require\(\s*['"]react/],
   ['uses document', /\bdocument\s*\.|\bdocument\s*\[/],
-  ['uses window', /\bwindow\s*\.|\bwindow\s*\[/],
+  ['uses window', /(?<![\w$.])window\s*(?:\.|\[)|\bglobalThis\s*\.\s*window\b/],
   ['uses localStorage/sessionStorage', /\b(?:localStorage|sessionStorage)\b/],
   ['uses DOM element APIs', /\b(?:HTMLElement|querySelector|getElementById|createElement)\b/],
 ];
@@ -42,13 +42,14 @@ function sourceFiles(dir: string): string[] {
 
 const stripComments = (code: string): string =>
   code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+const posixPath = (path: string): string => path.split(sep).join('/');
 
 describe('architecture: non-UI modules', () => {
   const files = NON_UI_ROOTS.flatMap((root) => sourceFiles(join(repo, root)));
 
   it('finds the non-UI sources (scan is not empty)', () => {
     expect(files.length).toBeGreaterThan(15);
-    expect(files.some((f) => f.includes('core/vault/vault.ts'))).toBe(true);
+    expect(files.some((f) => posixPath(f).includes('core/vault/vault.ts'))).toBe(true);
   });
 
   it('contain no .tsx files', () => {
@@ -58,7 +59,7 @@ describe('architecture: non-UI modules', () => {
   it.each(FORBIDDEN)('never %s', (_label, pattern) => {
     const offenders = files
       .filter((f) => pattern.test(stripComments(readFileSync(f, 'utf8'))))
-      .map((f) => relative(repo, f));
+      .map((f) => posixPath(relative(repo, f)));
     expect(offenders).toEqual([]);
   });
 
@@ -66,5 +67,6 @@ describe('architecture: non-UI modules', () => {
     const sample = "import { useState } from 'react';\nconst el = document.getElementById('x');";
     expect(FORBIDDEN[0]?.[1].test(sample)).toBe(true);
     expect(FORBIDDEN[1]?.[1].test(sample)).toBe(true);
+    expect(FORBIDDEN[2]?.[1].test('window.document.title')).toBe(true);
   });
 });

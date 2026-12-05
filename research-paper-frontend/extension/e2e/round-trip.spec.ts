@@ -5,7 +5,9 @@ import { API_ORIGIN, builtManifest, expect, EXPECTED_ID, test } from './fixtures
 import { SERVICE_WORKER_SCRIPT } from '../src/core/bus/sender';
 import { HiddenContextWatcher } from './hidden-contexts';
 
-test('extension loads with the stable dev id and the expected manifest', ({ extensionId }) => {
+test('@fast @full extension loads with the stable dev id and the expected manifest', ({
+  extensionId,
+}) => {
   expect(extensionId).toBe(EXPECTED_ID);
   const manifest = builtManifest();
   expect(manifest.permissions.sort()).toEqual([
@@ -28,7 +30,7 @@ test('extension loads with the stable dev id and the expected manifest', ({ exte
   if (!API_ORIGIN.startsWith('http://localhost')) expect(csp).not.toMatch(/localhost/);
 });
 
-test('typed ping round-trip is rendered in the side panel with zero console errors', async ({
+test('@fast @full typed ping round-trip is rendered in the side panel with zero console errors', async ({
   context,
   extensionId,
   problems,

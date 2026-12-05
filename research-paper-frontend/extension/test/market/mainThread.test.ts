@@ -3,7 +3,7 @@
 // streaming parser / job; pages (side panel, popup, options, offscreen document) only exchange
 // messages. Follows imports transitively from each page entry.
 import { readFileSync, existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SRC = join(__dirname, '../../src');
@@ -49,7 +49,12 @@ describe('main-thread rule for the instruments parse (F2)', () => {
   });
 
   it('the instruments worker DOES import the job (control: the scan finds it)', () => {
-    const files = [...closure('workers/instruments.worker.ts')].map((f) => f.slice(SRC.length + 1));
+    const files = [...closure('workers/instruments.worker.ts')].map((f) =>
+      f
+        .slice(SRC.length + 1)
+        .split(sep)
+        .join('/'),
+    );
     expect(files).toContain('core/market/instrumentsJob.ts');
     expect(files).toContain('core/kite/rest/instrumentsCsv.ts');
   });

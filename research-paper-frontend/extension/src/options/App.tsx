@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { createLogger } from '@ocl/shared';
 import {
   APP_SETTINGS_STORAGE_KEY,
-  readStoredAppSettings,
   settingsExport,
   settingsImport,
   type AppSettings,
 } from '../core/settings';
+import { readStoredAppSettings } from '../shared/appSettingsStorage';
 import { createAiUsageRepository, type AiUsageRepository } from '../core/ai/usage';
 import { chromeStorageAreas, createTypedStorage } from '../core/storage/chromeStorage';
 import { AiSettingsSection } from './ai/AiSettingsSection';

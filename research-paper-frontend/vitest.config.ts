@@ -15,5 +15,9 @@ export default defineConfig({
     environment: 'node',
     restoreMocks: true,
     testTimeout: 10_000,
+    coverage: {
+      include: ['packages/*/src/**/*.{ts,tsx}', 'extension/src/**/*.{ts,tsx}'],
+      reporter: ['text-summary', 'json-summary', 'lcov'],
+    },
   },
 });

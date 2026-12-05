@@ -105,7 +105,7 @@ test.afterAll(async () => {
   if (ENABLED) await kite.close();
 });
 
-test('instruments load: parsed OFF the main thread, stored, progress shown, connect-Kite-first path', async ({
+test('@full instruments load: parsed OFF the main thread, stored, progress shown, connect-Kite-first path', async ({
   context,
   extensionId,
   problems,

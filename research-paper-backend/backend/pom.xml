@@ -24,6 +24,7 @@
         <spotless-maven-plugin.version>3.11.0</spotless-maven-plugin.version>
         <!-- 1.37.0 fails with spotless-lib 4.11.0 (NoSuchMethodError Style.valueOf), found in Step 2.4 -->
         <google-java-format.version>1.36.0</google-java-format.version>
+        <jacoco-maven-plugin.version>0.8.14</jacoco-maven-plugin.version>
         <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
         <!-- W8: libraries outside the Boot BOM (Step 2.4, docs/DEPENDENCIES.md). -->
         <springdoc.version>2.10.0</springdoc.version>
@@ -154,6 +155,25 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco-maven-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                        <phase>verify</phase>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <!-- OWASP dependency-check (Step 2.6, docs/CI.md): fails on CVSS >= 7 (high/critical).

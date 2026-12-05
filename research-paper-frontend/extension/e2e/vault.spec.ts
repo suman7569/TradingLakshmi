@@ -43,7 +43,7 @@ async function worker(context: BrowserContext) {
   return w;
 }
 
-test('vault: no plaintext in chrome.storage.local / IndexedDB; locked after a browser restart', async () => {
+test('@full vault: no plaintext in chrome.storage.local / IndexedDB; locked after a browser restart', async () => {
   test.setTimeout(120_000);
   const dir = mkdtempSync(join(tmpdir(), 'ocl-e2e-vault-'));
   const problems: string[] = [];

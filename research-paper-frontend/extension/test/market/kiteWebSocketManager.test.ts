@@ -37,7 +37,11 @@ class MockKiteWebSocketServer implements WebSocketConnection {
     this.handlers.message(data);
   }
 
-  requests(): Array<{ a: string; v: unknown }> {
+  sendMessage(data: unknown): void {
+    this.handlers.message(data);
+  }
+
+  requests(): { a: string; v: unknown }[] {
     return this.sent.map((data) => JSON.parse(data) as { a: string; v: unknown });
   }
 }
@@ -54,21 +58,22 @@ const config = {
   staleAfterMs: 500,
 };
 
-function makeManager() {
+function makeManager(overrides: Partial<typeof config> = {}, random: () => number = () => 0) {
   const sockets: MockKiteWebSocketServer[] = [];
   const batches: KiteTick[][] = [];
   const statuses: string[] = [];
+  const managerConfig = { ...config, ...overrides };
   const socketFactory: WebSocketFactory = (url, handlers) => {
     const server = new MockKiteWebSocketServer(url, handlers);
     sockets.push(server);
     return server;
   };
   const manager = createKiteWebSocketManager({
-    config,
+    config: managerConfig,
     socketFactory,
     onTicks: (ticks) => batches.push(ticks),
     onStatus: (status) => statuses.push(status.state),
-    random: () => 0,
+    random,
   });
   return { manager, sockets, batches, statuses };
 }
@@ -166,7 +171,7 @@ describe('offscreen Kite WebSocket manager', () => {
         { instrumentToken: 2, mode: 'quote' },
         { instrumentToken: 3, mode: 'quote' },
       ]),
-    ).toThrowError(expect.objectContaining({ code: 'WS_SUBSCRIPTION_LIMIT' }));
+    ).toThrow(expect.objectContaining({ code: 'WS_SUBSCRIPTION_LIMIT' }));
     expect(manager.getStatus().desiredCount).toBe(1);
     expect(sockets[0]?.sent).toEqual([]);
     manager.dispose();
@@ -224,6 +229,80 @@ describe('offscreen Kite WebSocket manager', () => {
     expect(manager.getStatus().state).toBe('CONNECTED');
     await vi.advanceTimersByTimeAsync(1500);
     expect(manager.getStatus().state).toBe('RECONNECTING');
+    manager.dispose();
+  });
+
+  it('times out a pending connection and fails after the configured retry limit', async () => {
+    vi.useFakeTimers();
+    const { manager, sockets } = makeManager(
+      { connectTimeoutMs: 100, reconnectBaseMs: 100, reconnectCapMs: 100, reconnectMaxAttempts: 1 },
+      () => 0.5,
+    );
+    manager.configure({ apiKey: 'key', accessToken: 'access-token-123456' });
+    manager.setSubscriptions([{ instrumentToken: 1, mode: 'ltp' }]);
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(manager.getStatus()).toMatchObject({ state: 'RECONNECTING', error: 'KITE_TIMEOUT' });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(sockets).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(manager.getStatus()).toMatchObject({
+      state: 'FAILED',
+      error: 'WS_RECONNECT_EXHAUSTED',
+    });
+    manager.dispose();
+  });
+
+  it('disconnects while offline and reconnects when the browser returns online', () => {
+    const { manager, sockets } = makeManager();
+    manager.configure({ apiKey: 'key', accessToken: 'access-token-123456' });
+    manager.setSubscriptions([{ instrumentToken: 1, mode: 'ltp' }]);
+    sockets[0]?.open();
+
+    manager.setOnline(false);
+    expect(sockets[0]?.closed).toBe(true);
+    expect(manager.getStatus().state).toBe('STOPPED');
+    manager.setOnline(true);
+    expect(sockets).toHaveLength(2);
+    sockets[1]?.open();
+    expect(manager.getStatus().state).toBe('CONNECTED');
+    manager.dispose();
+  });
+
+  it('maps malformed text and binary frames to a safe packet error', () => {
+    const { manager, sockets } = makeManager();
+    manager.configure({ apiKey: 'key', accessToken: 'access-token-123456' });
+    manager.setSubscriptions([{ instrumentToken: 1, mode: 'ltp' }]);
+    sockets[0]?.open();
+
+    sockets[0]?.sendMessage('not-json');
+    expect(manager.getStatus().error).toBe('WS_PACKET_INVALID');
+    sockets[0]?.sendMessage(JSON.stringify({ type: 'error' }));
+    expect(manager.getStatus().error).toBe('KITE_WS_ERROR');
+    sockets[0]?.sendMessage(JSON.stringify({ type: 'message' }));
+    expect(manager.getStatus().error).toBeNull();
+    const invalidFrame = new ArrayBuffer(4);
+    new DataView(invalidFrame).setUint16(0, 1);
+    sockets[0]?.sendBinary(invalidFrame);
+    expect(manager.getStatus().error).toBe('WS_PACKET_INVALID');
+    manager.dispose();
+  });
+
+  it('accepts streamed Blob frames and reports rejected Blob reads', async () => {
+    const { manager, sockets } = makeManager();
+    manager.configure({ apiKey: 'key', accessToken: 'access-token-123456' });
+    manager.setSubscriptions([{ instrumentToken: 4, mode: 'ltp' }]);
+    sockets[0]?.open();
+    const validBlob = new Blob([ltpFrame(4, 100)]);
+    sockets[0]?.sendMessage(validBlob);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(manager.getLastTickAt(4)).toBeDefined();
+
+    const rejectedBlob = new Blob(['bad']);
+    vi.spyOn(rejectedBlob, 'arrayBuffer').mockRejectedValue(new Error('blob failed'));
+    sockets[0]?.sendMessage(rejectedBlob);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(manager.getStatus().error).toBe('WS_PACKET_INVALID');
     manager.dispose();
   });
 });

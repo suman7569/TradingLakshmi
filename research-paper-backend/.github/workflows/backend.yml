@@ -8,6 +8,8 @@ on:
   pull_request:
     branches: [backend]
   workflow_dispatch:
+  schedule:
+    - cron: "45 1 * * *"
 
 permissions:
   contents: read
@@ -37,7 +39,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
           cache: maven
           cache-dependency-path: backend/pom.xml
       - name: Cache Maven wrapper distribution
@@ -47,7 +49,12 @@ jobs:
           key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Docker available for Testcontainers
         run: docker info --format '{{.ServerVersion}}'
-      - run: ./mvnw -B verify
+      - name: Fast regression suite (unit + web slice)
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        run: ./mvnw -B -DskipITs verify
+      - name: Full regression suite (Testcontainers integration)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: ./mvnw -B verify
 
   dependency-check:
     name: OWASP dependency-check (fail on CVSS >= 7)
@@ -58,7 +65,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
           cache: maven
           cache-dependency-path: backend/pom.xml
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -8,6 +8,8 @@ on:
   pull_request:
     branches: [frontend]
   workflow_dispatch:
+  schedule:
+    - cron: '30 1 * * *'
 
 permissions:
   contents: read
@@ -41,7 +43,10 @@ jobs:
       - run: pnpm run format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm test:fast
+      - name: Full Vitest suite (nightly or manual)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: pnpm test:full
 
   build:
     name: extension prod build + bundle scan
@@ -90,11 +95,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright's Chromium (same version as @playwright/test)
         run: pnpm --filter @ocl/extension exec playwright install --with-deps chromium
-      - name: Production build + e2e (account and mock-Kite specs skip themselves)
+      - name: Fast E2E subset (production build)
         run: |
           pnpm --filter @ocl/extension build
-          pnpm --filter @ocl/extension exec playwright test --trace off
-      - name: Mock-Kite test build + instruments e2e
+          pnpm --filter @ocl/extension exec pnpm run test:e2e:fast -- --trace off
+      - name: Full E2E suite (nightly or manual)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          pnpm --filter @ocl/extension exec pnpm run test:e2e:full -- --trace off
+      - name: Mock-Kite test build + instruments e2e (nightly or manual)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           OCL_KITE_API_BASE_URL: http://127.0.0.1:18765
           OCL_OUT_DIR: dist-kite-mock

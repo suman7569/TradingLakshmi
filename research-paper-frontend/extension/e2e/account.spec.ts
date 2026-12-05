@@ -34,7 +34,7 @@ async function verificationToken(to: string): Promise<string> {
 
 test.skip(process.env['OCL_E2E_BACKEND'] !== '1', 'needs the local backend (OCL_E2E_BACKEND=1)');
 
-test('register -> verify via Mailpit -> login -> sessions -> logout (real backend)', async ({
+test('@full register -> verify via Mailpit -> login -> sessions -> logout (real backend)', async ({
   context,
   extensionId,
   problems,

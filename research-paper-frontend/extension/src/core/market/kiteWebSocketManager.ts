@@ -84,7 +84,9 @@ export function createKiteWebSocketManager(deps: WebSocketManagerDeps) {
     lastMessageAt,
     error,
   });
-  const publishStatus = (): void => deps.onStatus(status());
+  const publishStatus = (): void => {
+    deps.onStatus(status());
+  };
   const clearTimer = (timer: ReturnType<typeof setTimeout> | null): null => {
     if (timer !== null) cancel(timer);
     return null;
@@ -278,7 +280,8 @@ export function createKiteWebSocketManager(deps: WebSocketManagerDeps) {
       return;
     }
     connectTimer = schedule(() => {
-      if (currentGeneration !== generation || state !== 'CONNECTING') return;
+      if (currentGeneration !== generation || (state !== 'CONNECTING' && state !== 'RECONNECTING'))
+        return;
       error = 'KITE_TIMEOUT';
       generation++;
       disconnectSocket();
@@ -450,12 +453,24 @@ export function browserWebSocketFactory(
 ): WebSocketConnection {
   const ws = new WebSocket(url);
   ws.binaryType = 'arraybuffer';
-  ws.onopen = () => handlers.open();
-  ws.onmessage = (event: MessageEvent) => handlers.message(event.data);
-  ws.onclose = () => handlers.close();
-  ws.onerror = () => handlers.error();
+  ws.onopen = () => {
+    handlers.open();
+  };
+  ws.onmessage = (event: MessageEvent) => {
+    handlers.message(event.data);
+  };
+  ws.onclose = () => {
+    handlers.close();
+  };
+  ws.onerror = () => {
+    handlers.error();
+  };
   return {
-    send: (data) => ws.send(data),
-    close: () => ws.close(),
+    send: (data) => {
+      ws.send(data);
+    },
+    close: () => {
+      ws.close();
+    },
   };
 }
