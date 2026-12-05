@@ -99,7 +99,7 @@ flowchart LR
 | TB-1 | Web page (zone B) -> extension (zone A) | Nothing in the first release (no content script, ADR-008). Later: allow-listed messages only. | T-EXT-01, T-CS-01..05 |
 | TB-2 | Extension (zone A) -> Kite (zone D) | User's own api_key, checksum, access_token; market data back. | ADR-001, T-EXT-05, T-X-01, T-X-04 |
 | TB-3 | Extension (zone A) -> Gemini (zone D) | User's own key; aggregated metrics, question. Only when AI is enabled. | ADR-002, T-AI-01..07, D6 |
-| TB-4 | **Extension (zone A) -> our backend (zone C) - the A1 boundary** | Email, password (login/register only), backend JWT + refresh token, profile fields, allow-listed preferences. | A1, T-STO-05, T-AUTH-* |
+| TB-4 | **Extension (zone A) -> our backend (zone C) - the A1 boundary** | Email, password (login/reset only), backend JWT + refresh token, profile fields, allow-listed preferences. | A1, T-STO-05, T-AUTH-* |
 | TB-5 | Backend (zone C) -> MySQL / email provider | Account data; transactional emails. | T-DB-*, T-MAIL-* |
 | TB-6 | Device disk | Encrypted vault blob, IndexedDB market data, prefs (all on the user's own disk). | T-STO-01, T-VLT-* |
 

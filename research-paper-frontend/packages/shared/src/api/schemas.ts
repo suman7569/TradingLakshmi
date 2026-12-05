@@ -50,7 +50,6 @@ export const LinkToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'This link is n
 
 export const RegisterBody = z.strictObject({
   email: Email,
-  password: NewPassword,
   displayName: DisplayName.min(1).optional(),
   acceptedTermsVersion: z.string().min(1).max(32),
   acceptedPrivacyVersion: z.string().min(1).max(32),

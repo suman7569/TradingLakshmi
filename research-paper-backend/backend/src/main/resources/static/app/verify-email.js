@@ -23,7 +23,7 @@
       history.replaceState(null, '', window.location.pathname);
       token = null;
       if (response.ok) {
-        result.textContent = 'Email verified. You can return to the extension and sign in.';
+        result.textContent = 'Email verified. Return to the extension and use Forgot password to set your sign-in password.';
       } else if (response.status === 429) {
         result.textContent = 'Too many attempts. Please try again later.';
         button.disabled = false;

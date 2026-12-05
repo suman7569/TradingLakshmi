@@ -11,18 +11,17 @@ public final class AuthDtos {
 
   private AuthDtos() {}
 
-  /** AUTH_DESIGN 2. Password length/policy is checked by PasswordPolicy (code points, NFKC). */
+  /** Password is set after email verification through the password-reset flow. */
   public record RegisterRequest(
       @NotBlank @Size(max = 254) @Email @Pattern(regexp = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
           String email,
-      @NotNull @Size(max = 1024) String password,
       @Size(min = 1, max = 64) @Pattern(regexp = "^[^\\p{Cntrl}]*$") String displayName,
       @NotBlank @Size(max = 32) String acceptedTermsVersion,
       @NotBlank @Size(max = 32) String acceptedPrivacyVersion) {
 
     @Override
     public String toString() {
-      return "RegisterRequest[email=" + email + ", password=<redacted>]";
+      return "RegisterRequest[email=" + email + "]";
     }
   }
 

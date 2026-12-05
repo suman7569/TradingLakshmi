@@ -34,6 +34,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -76,6 +77,7 @@ class AccountDataIT {
   @Autowired JwtKeys keys;
   @Autowired AuthProperties auth;
   @Autowired AppProperties app;
+  @Autowired PasswordEncoder passwordEncoder;
   final ObjectMapper json = new ObjectMapper();
 
   // ---------------------------------------------------------------- helpers
@@ -109,13 +111,15 @@ class AccountDataIT {
             "/api/v1/auth/register",
             "{\"email\":\""
                 + email
-                + "\",\"password\":\""
-                + PASSWORD
                 + "\",\"acceptedTermsVersion\":\"test-terms-v1\",\"acceptedPrivacyVersion\":\"test-privacy-v1\"}",
             null);
     assertThat(r.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
     tx.executeWithoutResult(
-        s -> users.findByEmailNormalized(email).orElseThrow().verifyEmail(Instant.now()));
+        s -> {
+          User user = users.findByEmailNormalized(email).orElseThrow();
+          user.verifyEmail(Instant.now());
+          user.changePasswordHash(passwordEncoder.encode(PASSWORD), Instant.now());
+        });
     return email;
   }
 

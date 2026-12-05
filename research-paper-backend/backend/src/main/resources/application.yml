@@ -78,6 +78,7 @@ springdoc:
 
 app:
   api-base-url: ${API_BASE_URL:}
+  require-https: false
   cors:
     allowed-origins: ${EXTENSION_ORIGINS:}
     max-age: 600s

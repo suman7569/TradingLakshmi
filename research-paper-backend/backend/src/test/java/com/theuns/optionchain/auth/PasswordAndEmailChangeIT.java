@@ -29,6 +29,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -75,6 +76,7 @@ class PasswordAndEmailChangeIT {
   @Autowired TransactionTemplate tx;
   @Autowired JdbcTemplate jdbc;
   @Autowired OneTimeTokens tokens;
+  @Autowired PasswordEncoder passwordEncoder;
   final ObjectMapper json = new ObjectMapper();
 
   // ---------------------------------------------------------------- helpers
@@ -107,14 +109,14 @@ class PasswordAndEmailChangeIT {
             "/api/v1/auth/register",
             "{\"email\":\""
                 + email
-                + "\",\"password\":\""
-                + PASSWORD
                 + "\",\"acceptedTermsVersion\":\"test-terms-v1\",\"acceptedPrivacyVersion\":\"test-privacy-v1\"}");
     assertThat(r.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
-    if (verified) {
-      tx.executeWithoutResult(
-          s -> users.findByEmailNormalized(email).orElseThrow().verifyEmail(Instant.now()));
-    }
+    tx.executeWithoutResult(
+        s -> {
+          User user = users.findByEmailNormalized(email).orElseThrow();
+          if (verified) user.verifyEmail(Instant.now());
+          user.changePasswordHash(passwordEncoder.encode(PASSWORD), Instant.now());
+        });
     return email;
   }
 
@@ -462,8 +464,6 @@ class PasswordAndEmailChangeIT {
         "/api/v1/auth/register",
         "{\"email\":\""
             + wanted
-            + "\",\"password\":\""
-            + PASSWORD
             + "\",\"acceptedTermsVersion\":\"test-terms-v1\",\"acceptedPrivacyVersion\":\"test-privacy-v1\"}");
     assertProblem(confirmEmail(token), HttpStatus.CONFLICT, "email-unavailable");
     assertThat(body(me(access)).path("email").asText()).isEqualTo(email);

@@ -881,10 +881,9 @@ components:
     RegisterRequest:
       type: object
       additionalProperties: false
-      required: [email, password, acceptedTermsVersion, acceptedPrivacyVersion]
+      required: [email, acceptedTermsVersion, acceptedPrivacyVersion]
       properties:
         email: { $ref: "#/components/schemas/Email" }
-        password: { $ref: "#/components/schemas/Password" }
         displayName: { type: string, minLength: 1, maxLength: 64 }
         acceptedTermsVersion: { $ref: "#/components/schemas/DocVersion" }
         acceptedPrivacyVersion: { $ref: "#/components/schemas/DocVersion" }

@@ -156,7 +156,6 @@ public class AuthController {
       registration.register(
           new RegisterCommand(
               body.email(),
-              body.password(),
               body.displayName(),
               body.acceptedTermsVersion(),
               body.acceptedPrivacyVersion(),

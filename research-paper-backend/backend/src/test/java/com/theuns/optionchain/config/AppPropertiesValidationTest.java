@@ -80,6 +80,23 @@ class AppPropertiesValidationTest {
   }
 
   @Test
+  void productionApiBaseUrlMustUseHttps() {
+    valid()
+        .withPropertyValues("app.require-https=true", "app.api-base-url=http://api.example.org")
+        .run(
+            ctx ->
+                assertThat(ctx.getStartupFailure())
+                    .hasStackTraceContaining("must use HTTPS when app.require-https is true"));
+  }
+
+  @Test
+  void localHttpBaseUrlIsAllowedWhenHttpsIsNotRequired() {
+    valid()
+        .withPropertyValues("app.api-base-url=http://localhost:8080")
+        .run(ctx -> assertThat(ctx).hasNotFailed());
+  }
+
+  @Test
   void wildcardOrWebOriginsAreRejected() {
     for (String bad : new String[] {"*", "https://evil.example", "chrome-extension://short", ""}) {
       valid()

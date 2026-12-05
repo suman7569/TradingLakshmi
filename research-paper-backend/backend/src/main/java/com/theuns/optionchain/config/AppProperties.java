@@ -23,6 +23,7 @@ import org.springframework.validation.annotation.Validated;
 public record AppProperties(
     /* Public base URL of this API; problem "type" URIs are built from it (API_CONTRACTS 3). */
     @NotNull URI apiBaseUrl,
+    boolean requireHttps,
     @NotNull @Valid Cors cors,
     @NotNull @Valid Mail mail,
     @NotNull @Valid Legal legal) {
@@ -54,5 +55,10 @@ public record AppProperties(
             && apiBaseUrl.getHost() != null
             && apiBaseUrl.getQuery() == null
             && apiBaseUrl.getFragment() == null);
+  }
+
+  @AssertTrue(message = "app.api-base-url must use HTTPS when app.require-https is true")
+  public boolean isApiBaseUrlHttpsWhenRequired() {
+    return apiBaseUrl == null || !requireHttps || "https".equals(apiBaseUrl.getScheme());
   }
 }

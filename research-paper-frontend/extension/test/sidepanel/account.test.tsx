@@ -90,34 +90,27 @@ afterEach(() => {
 });
 
 describe('register', () => {
-  it('validates like the backend, with accessible, linked error messages', async () => {
+  it('validates the email and consent before sending the passwordless registration', async () => {
     const f = fake({});
     const user = renderApp(f.request);
     const createAccount = await screen.findByRole('button', { name: 'Create account' });
     await expectAxePass(document.body, 'welcome');
     await user.click(createAccount);
     await expectAxePass(document.body, 'account registration');
-    await user.type(screen.getByLabelText('Email'), 'asha@example.test');
-    await user.type(screen.getByLabelText('Password'), 'short');
+    await user.type(screen.getByLabelText('Email'), 'invalid');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
-    const password = screen.getByLabelText('Password');
-    expect(password).toHaveAttribute('aria-invalid', 'true');
-    const describedBy = password.getAttribute('aria-describedby') ?? '';
+    const email = screen.getByLabelText('Email');
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    const describedBy = email.getAttribute('aria-describedby') ?? '';
     const error = describedBy
       .split(' ')
       .map((id) => document.getElementById(id)?.textContent)
       .join(' ');
-    expect(error).toContain('Use at least 12 characters.');
+    expect(error).toContain('Enter a valid email address.');
     expect(screen.getByText('Please accept the Terms.')).toHaveAttribute('role', 'alert');
     expect(f.of('account.register')).toHaveLength(0); // nothing sent while invalid
-
-    await user.clear(password);
-    await user.type(password, 'my asha password here'); // contains the email local part
-    await user.click(screen.getByRole('button', { name: 'Create account' }));
-    expect(
-      await screen.findByText('The password must not contain your email address.'),
-    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
   });
 
   it('sends the accepted versions and shows the verify notice with a masked address', async () => {
@@ -125,16 +118,15 @@ describe('register', () => {
     const user = renderApp(f.request);
     await user.click(await screen.findByRole('button', { name: 'Create account' }));
     await user.type(screen.getByLabelText('Email'), 'asha@example.test');
-    await user.type(screen.getByLabelText('Password'), PASSWORD);
     await user.click(screen.getByLabelText(/I accept the Terms/));
     await user.click(screen.getByLabelText(/I accept the Privacy Policy/));
     await user.click(screen.getByRole('button', { name: 'Create account' }));
     expect(await screen.findByRole('heading', { name: 'Check your inbox' })).toBeInTheDocument();
     await expectAxePass(document.body, 'verification notice');
     expect(screen.getByText('a•••@example.test')).toBeInTheDocument();
+    expect(screen.getByText(/Forgot password\?/)).toBeInTheDocument();
     expect(f.of('account.register')[0]?.payload).toEqual({
       email: 'asha@example.test',
-      password: PASSWORD,
       acceptedTermsVersion: 'test-terms-v1',
       acceptedPrivacyVersion: 'test-privacy-v1',
     });
@@ -150,7 +142,7 @@ describe('register', () => {
         .fn()
         .mockRejectedValueOnce(
           new AppError('VALIDATION_FAILED', {
-            safeDetails: { 'field.0': 'password|PASSWORD_COMMON' },
+            safeDetails: { 'field.0': 'displayName|DISPLAY_NAME_INVALID' },
           }),
         )
         .mockRejectedValueOnce(
@@ -162,13 +154,15 @@ describe('register', () => {
     const user = renderApp(f.request);
     await user.click(await screen.findByRole('button', { name: 'Create account' }));
     await user.type(screen.getByLabelText('Email'), 'asha@example.test');
-    await user.type(screen.getByLabelText('Password'), PASSWORD);
+    await user.type(screen.getByLabelText('Display name (optional)'), 'Asha');
     await user.click(screen.getByLabelText(/I accept the Terms/));
     await user.click(screen.getByLabelText(/I accept the Privacy Policy/));
     await user.click(screen.getByRole('button', { name: 'Create account' }));
-    expect(
-      await screen.findByText('This password is too common. Choose another one.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Please check this field.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Display name (optional)')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Create account' }));
     expect(await screen.findByLabelText('I accept the Terms (t-2)')).not.toBeChecked();

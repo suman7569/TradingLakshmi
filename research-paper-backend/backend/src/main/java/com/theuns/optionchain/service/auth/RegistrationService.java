@@ -18,12 +18,9 @@ import com.theuns.optionchain.repo.SecurityEventRepository;
 import com.theuns.optionchain.repo.UserRepository;
 import com.theuns.optionchain.security.ratelimit.RateLimiter;
 import com.theuns.optionchain.web.problem.ApiException;
-import com.theuns.optionchain.web.problem.ProblemFactory;
 import com.theuns.optionchain.web.problem.ProblemType;
-import com.theuns.optionchain.web.problem.ValidationFailedException;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,8 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Register (AUTH_DESIGN 2, ACC-01, ACC-17) without account enumeration: new email, existing
- * unverified and existing verified all return the same result, all run exactly one Argon2 hash, and
- * all mail is sent asynchronously after commit.
+ * unverified and existing verified all return the same result, all run the same Argon2 work, and
+ * all mail is sent asynchronously after commit. Passwords are set only after email verification.
  */
 @Service
 public class RegistrationService {
@@ -44,7 +41,6 @@ public class RegistrationService {
   private final EmailVerificationTokenRepository emailTokens;
   private final SecurityEventRepository events;
   private final PasswordEncoder passwordEncoder;
-  private final PasswordPolicy passwordPolicy;
   private final OneTimeTokens tokens;
   private final RateLimiter rateLimiter;
   private final ApplicationEventPublisher publisher;
@@ -58,7 +54,6 @@ public class RegistrationService {
       EmailVerificationTokenRepository emailTokens,
       SecurityEventRepository events,
       PasswordEncoder passwordEncoder,
-      PasswordPolicy passwordPolicy,
       OneTimeTokens tokens,
       RateLimiter rateLimiter,
       ApplicationEventPublisher publisher,
@@ -70,7 +65,6 @@ public class RegistrationService {
     this.emailTokens = emailTokens;
     this.events = events;
     this.passwordEncoder = passwordEncoder;
-    this.passwordPolicy = passwordPolicy;
     this.tokens = tokens;
     this.rateLimiter = rateLimiter;
     this.publisher = publisher;
@@ -97,34 +91,26 @@ public class RegistrationService {
               Map.of(
                   "terms", app.legal().termsVersion(), "privacy", app.legal().privacyVersion())));
     }
-    List<String> violations = passwordPolicy.check(cmd.password(), emailNormalized);
-    if (!violations.isEmpty()) {
-      throw new ValidationFailedException(
-          violations.stream()
-              .map(code -> new ProblemFactory.FieldError("password", code))
-              .toList());
-    }
     // Same limit for every path, keyed by the normalised email (AUTH_DESIGN 12).
     rateLimiter.consume("email:" + emailNormalized, auth.rateLimits().perEmail());
 
     Instant now = clock.instant();
-    // Exactly one Argon2 hash on every path: equal work = comparable timing (T-AUTH-01).
-    String passwordHash = passwordEncoder.encode(cmd.password());
+    // Equal expensive work on all paths prevents account-existence timing differences.
+    passwordEncoder.encode(tokens.newToken());
     Optional<User> existing = users.findByEmailNormalized(emailNormalized);
     if (existing.isEmpty()) {
-      createAccount(cmd, emailNormalized, passwordHash, now);
+      createAccount(cmd, emailNormalized, now);
     } else if (existing.get().getEmailVerifiedAt() == null) {
-      issueVerification(existing.get(), now); // hash discarded
+      issueVerification(existing.get(), now);
     } else {
       publisher.publishEvent(new MailEvents.RegistrationAttemptNotice(existing.get().getEmail()));
     }
   }
 
-  private void createAccount(
-      RegisterCommand cmd, String emailNormalized, String hash, Instant now) {
+  private void createAccount(RegisterCommand cmd, String emailNormalized, Instant now) {
     User user =
         users.save(
-            User.register(UuidV7.next(clock), cmd.email().trim(), emailNormalized, hash, now)
+            User.register(UuidV7.next(clock), cmd.email().trim(), emailNormalized, null, now)
                 .withDisplayName(cmd.displayName(), now));
     byte[] ip = ClientIpResolver.toBytes(cmd.clientIp());
     String ua = truncate(cmd.userAgent());

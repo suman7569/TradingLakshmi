@@ -33,6 +33,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -77,6 +78,7 @@ class LoginSessionIT {
   @Autowired JwtKeys keys;
   @Autowired AuthProperties auth;
   @Autowired AppProperties app;
+  @Autowired PasswordEncoder passwordEncoder;
   final ObjectMapper json = new ObjectMapper();
 
   MailpitClient mailpit() {
@@ -110,16 +112,16 @@ class LoginSessionIT {
             "/api/v1/auth/register",
             "{\"email\":\""
                 + email
-                + "\",\"password\":\""
-                + PASSWORD
                 + "\",\"displayName\":\"IT\","
                 + "\"acceptedTermsVersion\":\"test-terms-v1\",\"acceptedPrivacyVersion\":\"test-privacy-v1\"}",
             null);
     assertThat(r.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
-    if (verified) {
-      tx.executeWithoutResult(
-          s -> users.findByEmailNormalized(email).orElseThrow().verifyEmail(Instant.now()));
-    }
+    tx.executeWithoutResult(
+        s -> {
+          User user = users.findByEmailNormalized(email).orElseThrow();
+          if (verified) user.verifyEmail(Instant.now());
+          user.changePasswordHash(passwordEncoder.encode(PASSWORD), Instant.now());
+        });
     return email;
   }
 

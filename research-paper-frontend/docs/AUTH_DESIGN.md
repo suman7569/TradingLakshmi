@@ -95,8 +95,7 @@ families**: the API exposes a family's public id (UUIDv7) and never the BIGINT i
 **Request** `POST /api/v1/auth/register`
 
 ```json
-{ "email": "user@example.com", "password": "correct horse battery staple",
-  "displayName": "Asha", "acceptedTermsVersion": "2026-11-01",
+{ "email": "user@example.com", "displayName": "Asha", "acceptedTermsVersion": "2026-11-01",
   "acceptedPrivacyVersion": "2026-11-01" }
 ```
 
@@ -105,29 +104,32 @@ families**: the API exposes a family's public id (UUIDv7) and never the BIGINT i
 | Field | Rules |
 |---|---|
 | email | required; trimmed; max 254; syntactic check (`@Email` + single `@`, has domain); normalised to lower case for uniqueness |
-| password | required; length 12..128 **Unicode code points** after NFKC normalisation `[TA]`; **no composition rules** (no "must contain a digit/symbol"); rejected if in the common-password deny-list (case-insensitive) or equal to/containing the email local part `[TA]`; spaces allowed; never trimmed |
 | displayName | optional; 1..64; no control characters |
 | acceptedTermsVersion / acceptedPrivacyVersion | required; must equal the current versions from config, else 409 `consent-version-outdated` with current versions in the problem body |
+
+The registration request does **not** accept a password. The account has no password
+until email ownership is proven. After confirming the verification link, the user
+sets a password through the existing forgot/reset-password flow. This prevents a
+third party from choosing the credential for an email address they do not control.
 
 **Password policy (NIST SP 800-63B style, as specified by owner):** minimum 12,
 maximum >= 64 (we allow 128), all printable characters and spaces allowed, no
 composition rules, deny-list of common/breached passwords, no forced periodic
 rotation (change only on user request or evidence of compromise), no password
-hints, no security questions. Show a strength meter in the extension
+hints, no security questions. Show a strength meter on the password-reset screen
 (client-side, advisory only).
 
 **Duplicate email without enumeration**
 
 | Case | Server action | Response |
 |---|---|---|
-| New email | Create user `PENDING_VERIFICATION`, consent rows, verification token, send verification mail | `202 Accepted` `{ "status": "CHECK_EMAIL" }` |
+| New email | Create passwordless user `PENDING_VERIFICATION`, consent rows, verification token, send verification mail | `202 Accepted` `{ "status": "CHECK_EMAIL" }` |
 | Email exists, unverified | Do not create; issue a fresh verification token (counts against resend limit); send verification mail | identical `202` |
 | Email exists, verified | Do not create; send "someone tried to register with your email - if this was you, sign in or reset your password" notice | identical `202` |
 
-Timing: all three paths do the same expensive work. The new-account path
-hashes the password with Argon2; the two existing-email paths **also hash the
-submitted password** (result discarded) so response times match. Mail sending
-is **asynchronous** (queued after commit) in all paths so SMTP latency does not
+Timing: all three paths do the same expensive work. Each path hashes a
+random one-time value with Argon2 (result discarded) so response times match.
+Mail sending is **asynchronous** (queued after commit) in all paths so SMTP latency does not
 reveal anything `[TA]`. The response body, status and headers are identical.
 
 **Consent capture:** in the same transaction as user creation, two rows in
@@ -139,13 +141,13 @@ IP retention follows the privacy policy (DPDP, COMPLIANCE_ANALYSIS section 6).
 
 | Status | type | When |
 |---|---|---|
-| 400 | `validation-failed` | field rules broken; `errors[]` lists field + code (e.g. `PASSWORD_TOO_SHORT`, `PASSWORD_COMMON`) |
+| 400 | `validation-failed` | email, display-name, or consent fields are invalid |
 | 409 | `consent-version-outdated` | stale terms/privacy version |
 | 429 | `rate-limited` | section 12; `Retry-After` header |
 | 500 | `internal-error` | generic; correlation id only |
 
-**Security notes:** no 409 for duplicate email (T-AUTH-01); password never
-logged (redaction test); consent and user insert are one transaction; mail
+**Security notes:** no 409 for duplicate email (T-AUTH-01); no password is
+accepted or stored at registration; consent and user insert are one transaction; mail
 link base URL from config, never from the Host header (T-MAIL-05).
 
 ## 3. Email verification (ACC-02)
@@ -172,7 +174,8 @@ https://<API_BASE_URL>/app/verify-email#token=<43-char-token>
    not consume the token, T-MAIL-02). The page shows a **Confirm** button.
 3. On click, page script `POST /api/v1/auth/verify-email {token}`, then removes
    the fragment from the address bar (`history.replaceState`).
-4. Page shows "Email verified - return to the extension". Page headers:
+4. Page tells the user to return to the extension and use "Forgot password?"
+   to set their sign-in password. Page headers:
    strict CSP (self only), `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`.
 5. **The extension learns the result without receiving the token:** its
    "Waiting for verification" screen has a "I've verified - continue" button
@@ -341,7 +344,7 @@ Auth column: **none** = public; **JWT** = `Authorization: Bearer <access token>`
 
 | Method + path | Auth | Request DTO | Success | Errors (status slug) |
 |---|---|---|---|---|
-| POST `/auth/register` | none | `RegisterRequest {email, password, displayName?, acceptedTermsVersion, acceptedPrivacyVersion}` | 202 `{status:"CHECK_EMAIL"}` | 400 validation-failed, 409 consent-version-outdated, 429 rate-limited |
+| POST `/auth/register` | none | `RegisterRequest {email, displayName?, acceptedTermsVersion, acceptedPrivacyVersion}` | 202 `{status:"CHECK_EMAIL"}` | 400 validation-failed, 409 consent-version-outdated, 429 rate-limited |
 | POST `/auth/verify-email` | none | `TokenRequest {token}` | 200 `{status:"VERIFIED"}` | 400 token-invalid, 429 |
 | POST `/auth/resend-verification` | none | `EmailRequest {email}` | 202 `{status:"CHECK_EMAIL"}` | 400, 429 |
 | POST `/auth/login` | none | `LoginRequest {email, password, deviceLabel?}` | 200 `TokenResponse` or 200 `MfaRequiredResponse {mfaRequired:true, mfaToken, expiresAt}` | 400, 401 invalid-credentials, 403 email-not-verified, 429 |
@@ -598,17 +601,17 @@ sequenceDiagram
   participant MAIL as Email provider
   participant LP as Landing page (API origin)
 
-  U->>EXT: email, password, display name, accept terms + privacy
+  U->>EXT: email, display name, accept terms + privacy
   EXT->>API: POST /api/v1/auth/register
-  API->>API: rate limit (IP, email) and DTO validation and password policy
+  API->>API: rate limit (IP, email) and DTO validation
   API->>DB: SELECT user by email_normalized
   alt new email
-    API->>API: Argon2 hash password
-    API->>DB: INSERT users (PENDING_VERIFICATION) + 2 consent_records (version, time, IP)
+    API->>API: Argon2 hash random one-time value (discarded)
+    API->>DB: INSERT passwordless user (PENDING_VERIFICATION) + consent records
     API->>DB: INSERT email_tokens (VERIFY_EMAIL, sha256(token), 24h)
     API-->>MAIL: queue verification mail (after commit)
   else email exists
-    API->>API: Argon2 hash password (discarded) - equal timing
+    API->>API: Argon2 hash random one-time value (discarded) - equal timing
     API-->>MAIL: queue new verification link or "someone tried to register" notice
   end
   API-->>EXT: 202 status CHECK_EMAIL (identical in all cases)
@@ -619,6 +622,7 @@ sequenceDiagram
   API->>DB: find by sha256(token), check unused + unexpired, mark used, set email_verified_at, status ACTIVE
   API->>DB: INSERT security_events EMAIL_VERIFIED
   API-->>LP: 200 VERIFIED
+  U->>EXT: use Forgot password to set a password after verification
   LP-->>U: "Verified - return to the extension"
   U->>EXT: click "I've verified - continue"
   EXT->>API: POST /api/v1/auth/login (see 15.2)

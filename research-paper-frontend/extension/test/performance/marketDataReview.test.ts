@@ -14,7 +14,7 @@ import {
 } from '../../src/core/market/kiteWebSocketManager';
 import type { KiteTick } from '../../src/core/market/kiteTicks';
 
-const SIMULATED_SECONDS = 6 * 60 * 60 + 1;
+const SIMULATED_SECONDS = 6 * 60 * 60 + 15 * 60 + 1;
 const OPTION_COUNT = 62;
 const SPOT_TOKEN = 900_000;
 const OPTION_TOKENS = Array.from({ length: 124 }, (_, index) => 100_000 + index);
@@ -88,7 +88,7 @@ function elapsedWallMs(start: bigint): number {
   return Number(process.hrtime.bigint() - start) / 1_000_000;
 }
 
-describe('six-hour mock market-data review', () => {
+describe('full trading-day mock market-data review', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -245,7 +245,7 @@ describe('six-hour mock market-data review', () => {
     };
     console.info(`MARKET_DATA_REVIEW_METRICS=${JSON.stringify(metrics)}`);
 
-    expect(SIMULATED_SECONDS).toBeGreaterThanOrEqual(6 * 60 * 60);
+    expect(SIMULATED_SECONDS).toBeGreaterThanOrEqual(6 * 60 * 60 + 15 * 60);
     expect(batchCount).toBe(SIMULATED_SECONDS);
     expect(processedTicks).toBe(SIMULATED_SECONDS * (OPTION_COUNT + 1));
     expect(quoteMapCopies).toBe(SIMULATED_SECONDS);

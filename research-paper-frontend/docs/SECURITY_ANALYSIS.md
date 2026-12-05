@@ -99,7 +99,7 @@ marked `[TA]` (technical assumption) or `NOT VERIFIED`.
 
 | ID | STRIDE | Threat | Sev | Mitigation | Refs / open |
 |---|---|---|---|---|---|
-| T-AUTH-01 | I | Account enumeration via register, login, forgot-password or change-email responses or timing. | Medium | Identical response bodies/status for existing and non-existing emails; constant-work path (hash a dummy password when user not found) `[TA]`. | ACC-01, ACC-03, ACC-06, ACC-09 |
+| T-AUTH-01 | I | Account enumeration via register, login, forgot-password or change-email responses or timing. | Medium | Identical response bodies/status for existing and non-existing emails; register performs equal Argon2 work on each path using a random discarded value `[TA]`. | ACC-01, ACC-03, ACC-06, ACC-09 |
 | T-AUTH-02 | S | Credential stuffing / brute force on login. | High | Bucket4j limits per IP and per account (config); progressive throttling instead of hard lockout (avoids lockout DoS, T-AUTH-08); optional TOTP (ACC-11); Argon2 hashing. | B4, ACC-03 |
 | T-AUTH-03 | I | Access/refresh token theft from the extension (XSS, malware). | High | Short access-token TTL (config); refresh tokens rotated with reuse detection; access token in memory + storage.session, refresh token in storage.local (ADR-019, residual on-disk risk documented in AUTH_DESIGN.md section 6); XSS controls (T-EXT-06). | B4, ACC-05 |
 | T-AUTH-04 | S | Refresh-token replay after theft. | High | Rotation per family; reuse of a used token revokes the family and logs a security event (ACC-05); concurrency-safe update. | ACC-05, ACC-14 |

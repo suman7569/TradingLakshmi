@@ -7,6 +7,8 @@ spring:
     password: ${DB_PASSWORD}
 
 app:
+  # Password-reset URLs use this origin; production must never generate HTTP links.
+  require-https: true
   api-base-url: ${API_BASE_URL}
   cors:
     allowed-origins: ${EXTENSION_ORIGINS}

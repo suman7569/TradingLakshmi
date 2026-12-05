@@ -38,7 +38,7 @@ class RateLimitIT {
   String registerBody() {
     return "{\"email\":\"rl-"
         + UUID.randomUUID()
-        + "@example.test\",\"password\":\"correct horse battery staple\","
+        + "@example.test\","
         + "\"acceptedTermsVersion\":\"test-terms-v1\",\"acceptedPrivacyVersion\":\"test-privacy-v1\"}";
   }
 

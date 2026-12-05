@@ -83,13 +83,11 @@ class RegistrationFlowIT {
     return http.postForEntity(path, new HttpEntity<>(body, headers), String.class);
   }
 
-  ResponseEntity<String> register(String email, String password) {
+  ResponseEntity<String> register(String email) {
     return post(
         "/api/v1/auth/register",
         "{\"email\":\""
             + email
-            + "\",\"password\":\""
-            + password
             + "\",\"displayName\":\"IT\","
             + "\"acceptedTermsVersion\":\"test-terms-v1\",\"acceptedPrivacyVersion\":\"test-privacy-v1\"}");
   }
@@ -105,13 +103,13 @@ class RegistrationFlowIT {
   @Test
   void registerSendsARealVerificationMailAndTheLinkVerifiesTheAccount() throws Exception {
     String email = uniqueEmail();
-    ResponseEntity<String> r = register(email, PASSWORD);
+    ResponseEntity<String> r = register(email);
     assertThat(r.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
     assertThat(body(r).path("status").asText()).isEqualTo("CHECK_EMAIL");
 
     User user = users.findByEmailNormalized(email).orElseThrow();
     assertThat(user.getStatus()).isEqualTo(UserStatus.PENDING_VERIFICATION);
-    assertThat(user.getPasswordHash()).startsWith("$argon2id$v=19$m=19456,t=2,p=1$");
+    assertThat(user.getPasswordHash()).isNull();
     assertThat(user.getDisplayName()).isEqualTo("IT");
     assertThat(consents.findAllForUser(user.getId())).hasSize(2);
 
@@ -128,8 +126,34 @@ class RegistrationFlowIT {
     ResponseEntity<String> v = verify(token);
     assertThat(v.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(body(v).path("status").asText()).isEqualTo("VERIFIED");
-    assertThat(users.findByEmailNormalized(email).orElseThrow().getStatus())
-        .isEqualTo(UserStatus.ACTIVE);
+    User verified = users.findByEmailNormalized(email).orElseThrow();
+    assertThat(verified.getStatus()).isEqualTo(UserStatus.ACTIVE);
+    assertThat(verified.getPasswordHash()).isNull();
+
+    ResponseEntity<String> oldPasswordLogin =
+        post(
+            "/api/v1/auth/login",
+            "{\"email\":\"" + email + "\",\"password\":\"attacker-chosen-password\"}");
+    assertThat(oldPasswordLogin.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+
+    assertThat(
+            post("/api/v1/auth/forgot-password", "{\"email\":\"" + email + "\"}").getStatusCode())
+        .isEqualTo(HttpStatus.ACCEPTED);
+    List<MailpitClient.Mail> resetMails =
+        mailpit().awaitMessagesTo(email, 2, Duration.ofSeconds(15));
+    MailpitClient.Mail resetMail =
+        resetMails.stream()
+            .filter(m -> m.subject().equals("Reset your password"))
+            .findFirst()
+            .orElseThrow();
+    String resetToken = MailpitClient.tokenFrom(resetMail).orElseThrow();
+    ResponseEntity<String> reset =
+        post(
+            "/api/v1/auth/reset-password",
+            "{\"token\":\"" + resetToken + "\",\"newPassword\":\"" + PASSWORD + "\"}");
+    assertThat(reset.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+    assertThat(users.findByEmailNormalized(email).orElseThrow().getPasswordHash())
+        .startsWith("$argon2id$v=19$m=19456,t=2,p=1$");
 
     ResponseEntity<String> again = verify(token);
     assertThat(again.getStatusCode()).as("reused token").isEqualTo(HttpStatus.BAD_REQUEST);
@@ -139,11 +163,11 @@ class RegistrationFlowIT {
   @Test
   void duplicateEmailGetsTheSameResponseShapeOnAllThreePaths() throws Exception {
     String email = uniqueEmail();
-    ResponseEntity<String> fresh = register(email, PASSWORD);
-    ResponseEntity<String> unverified = register(email, PASSWORD);
+    ResponseEntity<String> fresh = register(email);
+    ResponseEntity<String> unverified = register(email);
     String token = currentToken(mailpit().awaitMessagesTo(email, 2, Duration.ofSeconds(15)));
     assertThat(verify(token).getStatusCode()).isEqualTo(HttpStatus.OK);
-    ResponseEntity<String> verified = register(email, PASSWORD);
+    ResponseEntity<String> verified = register(email);
 
     for (ResponseEntity<String> r : List.of(unverified, verified)) {
       assertThat(r.getStatusCode()).isEqualTo(fresh.getStatusCode());
@@ -160,22 +184,25 @@ class RegistrationFlowIT {
   }
 
   @Test
-  void weakPasswordIs400WithCodesAndCreatesNothing() throws Exception {
+  void registrationRejectsLegacyPasswordField() throws Exception {
     String email = uniqueEmail();
-    ResponseEntity<String> r = register(email, "qwertyuiopasdfghjkl");
+    ResponseEntity<String> r =
+        post(
+            "/api/v1/auth/register",
+            "{\"email\":\""
+                + email
+                + "\",\"password\":\"attacker-chosen-password\","
+                + "\"acceptedTermsVersion\":\"test-terms-v1\",\"acceptedPrivacyVersion\":\"test-privacy-v1\"}");
     assertThat(r.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(body(r).path("type").asText()).endsWith("/problems/validation-failed");
-    assertThat(body(r).path("errors").toString()).contains("PASSWORD_COMMON");
-    assertThat(r.getBody()).doesNotContain("qwertyuiopasdfghjkl");
+    assertThat(r.getBody()).doesNotContain("attacker-chosen-password");
     assertThat(users.findByEmailNormalized(email)).isEmpty();
-    assertThat(register(uniqueEmail(), "too short").getStatusCode())
-        .isEqualTo(HttpStatus.BAD_REQUEST);
   }
 
   @Test
   void expiredAndUnknownTokensAreRejected() throws Exception {
     String email = uniqueEmail();
-    register(email, PASSWORD);
+    register(email);
     User user = users.findByEmailNormalized(email).orElseThrow();
     String expired = tokens.newToken();
     tx.executeWithoutResult(
@@ -196,7 +223,7 @@ class RegistrationFlowIT {
   @Test
   void resendIsAlways202AndOnlyMailsUnverifiedAccounts() throws Exception {
     String email = uniqueEmail();
-    register(email, PASSWORD);
+    register(email);
     String nobody = uniqueEmail();
     ResponseEntity<String> forUnknown =
         post("/api/v1/auth/resend-verification", "{\"email\":\"" + nobody + "\"}");
@@ -225,9 +252,9 @@ class RegistrationFlowIT {
     // T-AUTH-01: every path runs one Argon2 hash and mails asynchronously. Generous bound - this
     // guards against a missing hash on one path (~10x difference), not micro-timing.
     String existing = uniqueEmail();
-    register(existing, PASSWORD);
+    register(existing);
     for (int i = 0; i < 4; i++) {
-      register(uniqueEmail(), PASSWORD); // warm-up
+      register(uniqueEmail()); // warm-up
     }
     List<Long> fresh = new ArrayList<>();
     List<Long> known = new ArrayList<>();
@@ -256,7 +283,7 @@ class RegistrationFlowIT {
 
   long timed(String email) {
     long start = System.nanoTime();
-    ResponseEntity<String> r = register(email, PASSWORD);
+    ResponseEntity<String> r = register(email);
     long ms = Duration.ofNanos(System.nanoTime() - start).toMillis();
     assertThat(r.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
     return ms;

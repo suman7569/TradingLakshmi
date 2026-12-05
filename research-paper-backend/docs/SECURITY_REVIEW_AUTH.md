@@ -69,11 +69,16 @@ that were cheap and safe were fixed too; the rest are listed in section 5 with o
 | Errors | problem+json with fixed text; no stack traces; extension shows its own catalogue text, never the server's `detail` | GlobalExceptionHandler, problem.ts |
 | A1 | No Kite/Gemini data, keys or tokens in any backend endpoint, table or the extension's API client | A1GuardTest |
 
-## 5. Open Medium / Low (accepted for now, with next step)
+## 5. Resolved findings
+
+| Id | Severity | Finding | Resolution |
+|---|---|---|---|
+| F-B2 | Medium (ASVS 2.5) | Account pre-hijacking through a password chosen before email ownership was proven. | Step 11.1 removes passwords from registration; users set them through password reset after verification. Migration V9 clears all existing local-password hashes and revokes their sessions, requiring a one-time password reset. |
+
+## 6. Open Medium / Low (accepted for now, with next step)
 
 | Id | Severity | Finding | Why not fixed now / next step |
 |---|---|---|---|
-| F-B2 | Medium (ASVS 2.5) | **Account pre-hijacking:** an attacker registers the victim's email with their own password; if the victim later registers and clicks the link, the account activates with the attacker's password. Limit: the victim cannot sign in and must reset, which ends the attacker's access; no victim data exists in the account before that. | Proper fix needs the pending password hash bound to the verification token (migration + flow change). Proposed for the next backend step; owner decision. |
 | F-B3 | Medium (ASVS 2.2.1; API4) | **Lockout as denial of service:** knowing only an email, one bad login per lock period keeps the account locked (also blocks cancel-deletion). A reset clears it. | Trade-off between brute-force protection and availability. Options: let a correct password through from a known device/IP, or CAPTCHA after the lock. Owner decision. |
 | F-B12 | Medium (API4) | The shared per-email bucket (register/resend/forgot, 3/h) can be drained by anyone to block a user's password reset. | Same trade-off as F-B3; count per email+IP or only when mail is actually sent. Next backend step. |
 | F-B6 | Low | Password re-checks (reauth, change password/email, delete) have per-user limits but no lockout and no failure event. | Add REAUTH_FAILED events + lockout routing with F-B3. |

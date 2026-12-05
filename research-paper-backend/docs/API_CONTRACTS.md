@@ -83,7 +83,7 @@ landing pages `GET /app/verify-email`, `/app/reset-password`,
 
 | DTO | Fields (constraints) |
 |---|---|
-| `RegisterRequest` | email (email, <=254), password (12-128 code points), displayName? (1-64), acceptedTermsVersion, acceptedPrivacyVersion (`^[A-Za-z0-9._-]{1,32}$`) |
+| `RegisterRequest` | email (email, <=254), displayName? (1-64), acceptedTermsVersion, acceptedPrivacyVersion (`^[A-Za-z0-9._-]{1,32}$`); password is set after email verification through reset |
 | `LoginRequest` | email, password (1-128), deviceLabel? (<=80, no control chars) |
 | `MfaVerifyRequest` | mfaToken (43-char base64url) + exactly one of code (`^[0-9]{6}$`) / recoveryCode (`^[A-Z2-7]{10}$`) |
 | `RefreshRequest` | refreshToken (`^rt_[A-Za-z0-9_-]{43}$`) |

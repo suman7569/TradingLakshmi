@@ -50,9 +50,15 @@ Production value (checked by the e2e test - no `localhost`, `unsafe-inline` or `
 
 ```
 default-src 'self'; script-src 'self'; object-src 'none'; worker-src 'self'; style-src 'self';
-img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.kite.trade wss://ws.kite.trade;
+img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.kite.trade
+https://generativelanguage.googleapis.com wss://ws.kite.trade <OCL_API_BASE_URL origin>;
 base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 ```
+
+`<OCL_API_BASE_URL origin>` is replaced at build time with the configured backend origin (for
+example, the production placeholder `https://api.optionchain.invalid`). The Gemini API origin is
+allowed by `connect-src`; its host permission remains optional and is requested only for the
+user-initiated Settings key test.
 
 | Directive | Why |
 |---|---|

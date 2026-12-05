@@ -26,7 +26,6 @@ import com.theuns.optionchain.security.ratelimit.RateLimiter;
 import com.theuns.optionchain.support.TestAuthProperties;
 import com.theuns.optionchain.web.problem.ApiException;
 import com.theuns.optionchain.web.problem.ProblemType;
-import com.theuns.optionchain.web.problem.ValidationFailedException;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -39,14 +38,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /** Register paths (AUTH_DESIGN 2) with mocked persistence - no database. */
 class RegistrationServiceTest {
 
   static final Instant NOW = Instant.parse("2026-11-29T10:00:00Z");
-  static final String GOOD_PASSWORD = "correct horse battery staple";
 
   UserRepository users = mock(UserRepository.class);
   ConsentRepository consents = mock(ConsentRepository.class);
@@ -62,6 +59,7 @@ class RegistrationServiceTest {
     AppProperties app =
         new AppProperties(
             URI.create("https://api.example.test"),
+            false,
             new AppProperties.Cors(
                 List.of("chrome-extension://meifdjhfogjajeieamkoadpeigcaglpp"),
                 Duration.ofMinutes(10)),
@@ -74,7 +72,6 @@ class RegistrationServiceTest {
             emailTokens,
             events,
             encoder,
-            new PasswordPolicy(TestAuthProperties.defaults(), new DefaultResourceLoader()),
             new OneTimeTokens(),
             limiter,
             publisher,
@@ -86,8 +83,7 @@ class RegistrationServiceTest {
   }
 
   RegisterCommand cmd(String email) {
-    return new RegisterCommand(
-        email, GOOD_PASSWORD, "Asha", "terms-v1", "privacy-v1", "203.0.113.7", "UA");
+    return new RegisterCommand(email, "Asha", "terms-v1", "privacy-v1", "203.0.113.7", "UA");
   }
 
   User existing(boolean verified) {
@@ -108,7 +104,7 @@ class RegistrationServiceTest {
     assertThat(user.getValue().getEmailNormalized()).isEqualTo("asha@example.test");
     assertThat(user.getValue().getEmail()).isEqualTo("Asha@Example.TEST");
     assertThat(user.getValue().getPublicId().version()).isEqualTo(7);
-    assertThat(user.getValue().getPasswordHash()).isEqualTo("$argon2id$hash");
+    assertThat(user.getValue().getPasswordHash()).isNull();
     assertThat(user.getValue().getDisplayName()).isEqualTo("Asha");
     verify(consents, times(2)).save(any(Consent.class));
     verify(events).save(any(SecurityEvent.class));
@@ -125,18 +121,27 @@ class RegistrationServiceTest {
   }
 
   @Test
-  void everyPathHashesThePasswordExactlyOnceAndNeverFails() {
+  void everyPathPerformsEqualHashingWorkWithoutStoringTheRegistrationPassword() {
     // T-AUTH-01: equal expensive work on all three paths -> comparable timing.
     when(users.findByEmailNormalized("new@example.test")).thenReturn(Optional.empty());
     when(users.findByEmailNormalized("asha@example.test")).thenReturn(Optional.of(existing(false)));
     service.register(cmd("new@example.test"));
-    verify(encoder, times(1)).encode(GOOD_PASSWORD);
+    verify(encoder, times(1)).encode(anyString());
     service.register(cmd("asha@example.test"));
-    verify(encoder, times(2)).encode(GOOD_PASSWORD);
+    verify(encoder, times(2)).encode(anyString());
     when(users.findByEmailNormalized("asha@example.test")).thenReturn(Optional.of(existing(true)));
     service.register(cmd("asha@example.test"));
-    verify(encoder, times(3)).encode(GOOD_PASSWORD);
+    verify(encoder, times(3)).encode(anyString());
     verify(users, times(1)).save(any(User.class)); // only the new email created an account
+  }
+
+  @Test
+  void newAccountHasNoPasswordUntilResetAfterVerification() {
+    when(users.findByEmailNormalized("asha@example.test")).thenReturn(Optional.empty());
+    service.register(cmd("asha@example.test"));
+    ArgumentCaptor<User> user = ArgumentCaptor.forClass(User.class);
+    verify(users).save(user.capture());
+    assertThat(user.getValue().getPasswordHash()).isNull();
   }
 
   @Test
@@ -161,25 +166,9 @@ class RegistrationServiceTest {
   }
 
   @Test
-  void weakPasswordIsAValidationErrorWithCodesAndNothingIsHashed() {
-    RegisterCommand weak =
-        new RegisterCommand(
-            "a@example.test", "short", null, "terms-v1", "privacy-v1", "1.2.3.4", null);
-    assertThatThrownBy(() -> service.register(weak))
-        .isInstanceOf(ValidationFailedException.class)
-        .satisfies(
-            e ->
-                assertThat(((ValidationFailedException) e).errors())
-                    .extracting(err -> err.field() + ":" + err.code())
-                    .containsExactly("password:PASSWORD_TOO_SHORT"));
-    verify(encoder, never()).encode(anyString());
-  }
-
-  @Test
   void outdatedConsentIs409WithCurrentVersions() {
     RegisterCommand stale =
-        new RegisterCommand(
-            "a@example.test", GOOD_PASSWORD, null, "terms-v0", "privacy-v1", "1.2.3.4", null);
+        new RegisterCommand("a@example.test", null, "terms-v0", "privacy-v1", "1.2.3.4", null);
     assertThatThrownBy(() -> service.register(stale))
         .isInstanceOf(ApiException.class)
         .satisfies(
@@ -199,12 +188,12 @@ class RegistrationServiceTest {
             emailTokens,
             events,
             encoder,
-            new PasswordPolicy(TestAuthProperties.defaults(), new DefaultResourceLoader()),
             new OneTimeTokens(),
             new RateLimiter(),
             publisher,
             new AppProperties(
                 URI.create("https://api.example.test"),
+                false,
                 new AppProperties.Cors(
                     List.of("chrome-extension://meifdjhfogjajeieamkoadpeigcaglpp"),
                     Duration.ofMinutes(10)),

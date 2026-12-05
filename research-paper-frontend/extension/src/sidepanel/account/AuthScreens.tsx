@@ -3,7 +3,6 @@
 // backend (packages/shared/src/api/schemas.ts); the backend stays the authority.
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  containsEmailLocalPart,
   CurrentPassword,
   DisplayName,
   Email,
@@ -53,23 +52,12 @@ export function WelcomeScreen({ navigate }: { navigate: Navigate }): React.JSX.E
 
 // ---------------------------------------------------------------- Register
 
-const RegisterForm = z
-  .object({
-    email: Email,
-    password: NewPassword,
-    displayName: DisplayName,
-    acceptTerms: z.boolean().refine((v) => v, 'Please accept the Terms.'),
-    acceptPrivacy: z.boolean().refine((v) => v, 'Please accept the Privacy Policy.'),
-  })
-  .superRefine((v, ctx) => {
-    if (containsEmailLocalPart(v.password, v.email)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['password'],
-        message: 'The password must not contain your email address.',
-      });
-    }
-  });
+const RegisterForm = z.object({
+  email: Email,
+  displayName: DisplayName,
+  acceptTerms: z.boolean().refine((v) => v, 'Please accept the Terms.'),
+  acceptPrivacy: z.boolean().refine((v) => v, 'Please accept the Privacy Policy.'),
+});
 type RegisterForm = z.infer<typeof RegisterForm>;
 
 export function RegisterScreen({ navigate }: { navigate: Navigate }): React.JSX.Element {
@@ -83,7 +71,6 @@ export function RegisterScreen({ navigate }: { navigate: Navigate }): React.JSX.
     resolver: zodResolver(RegisterForm),
     defaultValues: {
       email: '',
-      password: '',
       displayName: '',
       acceptTerms: false,
       acceptPrivacy: false,
@@ -96,7 +83,6 @@ export function RegisterScreen({ navigate }: { navigate: Navigate }): React.JSX.
     try {
       await request('account.register', {
         email: values.email,
-        password: values.password,
         ...(values.displayName === '' ? {} : { displayName: values.displayName }),
         acceptedTermsVersion: versions.terms,
         acceptedPrivacyVersion: versions.privacy,
@@ -114,7 +100,7 @@ export function RegisterScreen({ navigate }: { navigate: Navigate }): React.JSX.
         setNotice(error.userMessage);
         return;
       }
-      if (applyFieldErrors(error, setError, ['email', 'password', 'displayName'])) return;
+      if (applyFieldErrors(error, setError, ['email', 'displayName'])) return;
       setNotice(error.userMessage + retryText(error));
     }
   };
@@ -133,14 +119,6 @@ export function RegisterScreen({ navigate }: { navigate: Navigate }): React.JSX.
           autoComplete="email"
           registration={register('email')}
           error={formState.errors.email}
-        />
-        <Field
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          hint="12-128 characters. Spaces allowed. Avoid common passwords."
-          registration={register('password')}
-          error={formState.errors.password}
         />
         <Field
           label="Display name (optional)"
@@ -253,6 +231,10 @@ export function VerifyNoticeScreen({
       <p>
         If this email can be used, we sent a link to <strong>{maskEmail(email)}</strong>. Open it
         and press Confirm.
+      </p>
+      <p>
+        After confirming your email, use “Forgot password?” on the sign-in screen to set your
+        password.
       </p>
       <div className="actions">
         <button

@@ -1,7 +1,6 @@
 package com.theuns.optionchain.web.controller.auth;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -61,7 +60,7 @@ class AuthControllerTest {
   static final String TYPE = "http://localhost:8080/problems/";
   static final String VALID =
       """
-      {"email":"asha@example.test","password":"correct horse battery staple","displayName":"Asha",
+      {"email":"asha@example.test","displayName":"Asha",
        "acceptedTermsVersion":"test-terms-v1","acceptedPrivacyVersion":"test-privacy-v1"}\
       """;
 
@@ -106,7 +105,7 @@ class AuthControllerTest {
             post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
-                    "{\"email\":\"not-an-email\",\"password\":\"x\",\"acceptedTermsVersion\":\"t\",\"acceptedPrivacyVersion\":\"p\"}"))
+                    "{\"email\":\"not-an-email\",\"acceptedTermsVersion\":\"t\",\"acceptedPrivacyVersion\":\"p\"}"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.type").value(TYPE + "validation-failed"))
         .andExpect(jsonPath("$.errors[*].field", org.hamcrest.Matchers.hasItem("email")));
@@ -114,25 +113,15 @@ class AuthControllerTest {
             post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
+                    VALID.replace(
+                        "\"displayName\"", "\"password\":\"chosen secret\",\"displayName\"")))
+        .andExpect(status().isBadRequest()); // registration does not accept a password
+    mvc.perform(
+            post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
                     VALID.replace("\"displayName\"", "\"emailVerified\":true,\"displayName\"")))
         .andExpect(status().isBadRequest()); // mass assignment refused
-  }
-
-  @Test
-  void passwordPolicyViolationsAreListedButThePasswordIsNeverEchoed() throws Exception {
-    doThrow(
-            new ValidationFailedException(
-                List.of(
-                    new ProblemFactory.FieldError("password", "PASSWORD_TOO_SHORT"),
-                    new ProblemFactory.FieldError("password", "PASSWORD_COMMON"))))
-        .when(registration)
-        .register(any());
-    mvc.perform(
-            post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(VALID))
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.errors[0].code").value("PASSWORD_TOO_SHORT"))
-        .andExpect(jsonPath("$.errors[1].code").value("PASSWORD_COMMON"))
-        .andExpect(content().string(not(containsString("correct horse"))));
   }
 
   @Test
@@ -264,6 +253,10 @@ class AuthControllerTest {
         .andExpect(header().string("Referrer-Policy", "no-referrer"))
         .andExpect(header().string("X-Frame-Options", "DENY"))
         .andExpect(content().string(containsString("Confirm my email address")));
+    mvc.perform(get("/app/verify-email.js"))
+        .andExpect(status().isOk())
+        .andExpect(
+            content().string(containsString("use Forgot password to set your sign-in password")));
     mvc.perform(post("/app/verify-email.html")).andExpect(status().isForbidden());
   }
 

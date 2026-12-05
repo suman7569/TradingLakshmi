@@ -42,6 +42,7 @@ class JwtSecurityTest {
   static final AppProperties APP =
       new AppProperties(
           URI.create("http://localhost:8080"),
+          false,
           new AppProperties.Cors(
               List.of("chrome-extension://meifdjhfogjajeieamkoadpeigcaglpp"),
               Duration.ofMinutes(10)),
