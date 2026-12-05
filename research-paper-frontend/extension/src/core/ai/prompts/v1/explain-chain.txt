@@ -1,0 +1,13 @@
+Task: Explain the current option-chain picture for {{underlyingSymbol}} expiry {{expiry}}
+to a learner.
+
+Cover, in this order:
+1. When the data is from (dataAsOf) and whether it is live, delayed, stale or as of the close.
+2. Put-call ratio (OI and volume): what the values are and what a ratio above or below 1
+   is commonly read as. Mention the scope (full expiry or visible window).
+3. Max pain: the strike, what max pain means, and why it is not a forecast.
+4. The top OI-based support and resistance strikes with their OI, explained as places
+   where many options are open, not as price predictions.
+5. Build-up counts for calls and puts and what each category means.
+6. The stance label and which inputs pushed it which way.
+Keep it under 250 words.

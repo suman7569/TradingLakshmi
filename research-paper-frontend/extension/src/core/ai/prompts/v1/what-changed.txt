@@ -1,0 +1,9 @@
+Task: Summarise what changed in the option-chain data for {{underlyingSymbol}}
+expiry {{expiry}} over the last {{windowMinutes}} minutes.
+
+Use only "recentChanges" in the DATA block (from fromAsOf to toAsOf).
+Give 3 to 6 short bullet points, largest changes first: PCR, max pain, top support and
+resistance strikes, the largest OI changes, and whether the stance label changed.
+Describe changes only. Do not explain what will happen next.
+If recentChanges is null or empty, say that there is not enough stored data for this
+window.

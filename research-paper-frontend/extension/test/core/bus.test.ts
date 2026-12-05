@@ -205,6 +205,29 @@ describe('AppError channel', () => {
     expect(log.text()).not.toContain('pp-123');
     expect(log.text()).not.toContain('crash while handling secret');
   });
+
+  it('redacts transport errors for sensitive requests', async () => {
+    const ext = new FakeExtension();
+    const log = captureLogger();
+    const baseRuntime = ext.runtime(PAGES.SIDE_PANEL);
+    const runtime = {
+      ...baseRuntime,
+      sendMessage: () => Promise.reject(new Error('transport echoed pp-secret-123')),
+    };
+    const client = createBusClient({
+      registry,
+      self: 'SIDE_PANEL',
+      runtime,
+      logger: log.logger,
+    });
+
+    await expectAppError(
+      client.request('test.secret', { passphrase: 'pp-secret-123' }),
+      'INTERNAL',
+    );
+    expect(log.text()).not.toContain('pp-secret-123');
+    expect(log.text()).toContain('[REDACTED]');
+  });
 });
 
 describe('malformed messages', () => {

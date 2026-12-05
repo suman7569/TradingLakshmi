@@ -79,7 +79,10 @@ export function createBusClient<R extends Registry>(options: BusClientOptions<R>
         if (NO_RECEIVER_TEXT.test(text)) {
           throw new AppError('NO_RECEIVER', { safeDetails: { type }, cause: error });
         }
-        logger.error('bus: sendMessage failed', { type, error });
+        logger.error('bus: sendMessage failed', {
+          type,
+          error: def.sensitive ? '[REDACTED]' : error,
+        });
         throw new AppError('INTERNAL', { safeDetails: { type }, cause: error });
       }
       if (raw === undefined) throw new AppError('NO_RECEIVER', { safeDetails: { type } });

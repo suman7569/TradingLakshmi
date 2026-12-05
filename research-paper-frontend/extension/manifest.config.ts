@@ -63,7 +63,7 @@ function extensionPagesCsp(dev: boolean, apiOrigin: string): string {
     `style-src 'self'${devStyle}`,
     "img-src 'self' data:",
     "font-src 'self'",
-    `connect-src 'self' https://api.kite.trade wss://ws.kite.trade ${apiOrigin}${kiteMock}${devConnect}`,
+    `connect-src 'self' https://api.kite.trade https://generativelanguage.googleapis.com wss://ws.kite.trade ${apiOrigin}${kiteMock}${devConnect}`,
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'none'",
@@ -92,6 +92,7 @@ export default defineManifest((env) => {
       ...(resolveKiteApiBaseUrl() === KITE_API_ORIGIN ? [] : [`${resolveKiteApiBaseUrl()}/*`]),
       ...(kiteContentScript ? ['https://kite.zerodha.com/*'] : []),
     ],
+    optional_host_permissions: ['https://generativelanguage.googleapis.com/*'],
     ...(kiteContentScript
       ? {
           content_scripts: [

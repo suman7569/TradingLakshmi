@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { InstrumentQuote, OptionContract } from '../../src/core/market/optionChain';
 import { AnalyticsPanel } from '../../src/sidepanel/market/AnalyticsPanel';
+import type { AiExplainRequest } from '../../src/sidepanel/ai/AiPanel';
 import './domMatchers';
 import { expectAxePass } from './axeReview';
 
@@ -76,6 +78,9 @@ describe('Step 7.4 analytics panel', () => {
         }}
         spot={24500}
         asOf={asOf}
+        freshness={{ status: 'LIVE', ageSeconds: 3 }}
+        marketStatus="OPEN"
+        excludeRawPrices={true}
       />,
     );
 
@@ -107,6 +112,9 @@ describe('Step 7.4 analytics panel', () => {
         }}
         spot={24500}
         asOf={Date.UTC(2026, 11, 4, 10, 30)}
+        freshness={{ status: 'LIVE', ageSeconds: 3 }}
+        marketStatus="OPEN"
+        excludeRawPrices={true}
       />,
     );
 
@@ -121,5 +129,59 @@ describe('Step 7.4 analytics panel', () => {
       'href',
       'https://airbnb.io/visx',
     );
+  });
+
+  it('sends chain and each metric Explain action with the selected context', async () => {
+    const onExplain = vi.fn<(request: AiExplainRequest) => void>();
+    const user = userEvent.setup();
+    render(
+      <AnalyticsPanel
+        underlying="NIFTY"
+        underlyingExchange="NSE"
+        expiry="2026-12-10"
+        oiUnit="UNITS"
+        contracts={contracts}
+        quotes={{
+          1: quote(100, 500),
+          2: quote(90, 800),
+          3: quote(80, 1_200),
+          4: quote(120, 600),
+        }}
+        spot={24500}
+        asOf={Date.UTC(2026, 11, 4, 10, 30)}
+        freshness={{ status: 'LIVE', ageSeconds: 3 }}
+        marketStatus="OPEN"
+        excludeRawPrices={true}
+        onExplain={onExplain}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Explain chain' }));
+    await user.click(screen.getByRole('button', { name: 'Explain PCR' }));
+    await user.click(screen.getByRole('button', { name: 'Explain Max pain' }));
+    await user.click(screen.getByRole('button', { name: 'Explain Support / resistance' }));
+    await user.click(screen.getByRole('button', { name: 'Explain Build-up summary' }));
+    await user.click(screen.getByRole('button', { name: 'Explain Stance' }));
+
+    const context = onExplain.mock.calls[0]?.[0].context;
+    expect(context).toMatchObject({
+      underlying: { symbol: 'NIFTY', exchange: 'NSE' },
+      expiry: '2026-12-10',
+      freshness: { status: 'LIVE', ageSeconds: 3 },
+    });
+    expect(onExplain.mock.calls.map(([request]) => request.template)).toEqual([
+      'explain-chain',
+      'explain-metric',
+      'explain-metric',
+      'explain-metric',
+      'explain-metric',
+      'explain-metric',
+    ]);
+    expect(
+      onExplain.mock.calls
+        .slice(1)
+        .map(([request]) => (request.template === 'explain-metric' ? request.metric : null)),
+    ).toEqual(['PCR_OI', 'MAX_PAIN', 'SUPPORT_RESISTANCE', 'BUILD_UP', 'STANCE']);
+    expect(onExplain.mock.calls.every(([request]) => request.context === context)).toBe(true);
   });
 });

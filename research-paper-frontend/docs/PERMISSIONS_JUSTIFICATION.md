@@ -6,6 +6,8 @@ here. Last updated: Step 2.2 (2026-11-29). Source of truth for the built file:
 `extension/dist/manifest.json` (checked by the e2e test
 `extension loads with the stable dev id and the expected manifest`).
 
+Last updated: Step 8.1 (2026-12-04).
+
 ## 1. API permissions
 
 | Permission | Why | First used in | Risk / scope |
@@ -29,11 +31,12 @@ id), `scripting`, `webRequest`, `cookies` (A2: never read Kite web-session data)
 | `https://api.kite.trade/*` | Official Kite Connect REST API: session token exchange, profile, instruments, quotes, historical (KITE_INTEGRATION_DESIGN 5.1; EXTERNAL_FACTS A, verified). | Lets the service worker / offscreen document call the API. Whether Kite also sends CORS headers is open (O-6); the host permission is the safe default. |
 | `<OCL_API_BASE_URL>/*` (our backend; local builds `http://localhost:8080/*`, production placeholder `https://api.optionchain.invalid/*` until a host exists) | Step 3.8: the service worker calls our own account API (login, refresh, sessions, export, delete - AUTH_DESIGN 7). Build-time value; https only, plain http only for localhost (`manifest.config.ts` refuses anything else). | Only account data travels here - never Kite/Gemini keys, tokens or market data (A1). The backend's CORS also allows exactly the extension origin. |
 | `https://kite.zerodha.com/*` | **Only when built with `OCL_KITE_CONTENT_SCRIPT=1`.** Needed by the (empty) content script. | **Off by default** - ADR-008 (owner) says no Kite-page content script in the first release. The Kite login page and offsite basket do not need a host permission (they are opened as normal windows). |
+| Optional `https://generativelanguage.googleapis.com/*` | The user-initiated AI Settings "Test key" request validates the user's model access directly with Google. AI settings do not send keys to our backend. | Requested only after the user opts in and presses Test key; can be revoked in Chrome extension site access settings. |
 
 The Kite WebSocket (`wss://ws.kite.trade`) needs no host permission; it is
-allowed in the CSP `connect-src` instead. Gemini and the backend origin are added
-in their own steps (AI: optional host permission only for the offscreen fallback,
-AI_DESIGN 1).
+allowed in the CSP `connect-src` instead. Gemini's origin is also allowed by
+`connect-src`; its host permission remains optional and is requested only for a
+user-initiated key test.
 
 ## 3. Content scripts
 

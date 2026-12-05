@@ -761,7 +761,7 @@ changed shape can be migrated on read.
 | `instruments.status` | `{status: InstrumentsStatus, job: {id, loginAt, lastProgressAt} \| null}` - loader progress for the UI (Step 5.1) | Instruments loader (SW) | Restart (re-derived from IndexedDB meta) |
 | `kite.status` | `{v, state, since, error?}` (KITE-08 state machine snapshot, rebuilt by the service worker on wake) | Status machine | Restart |
 | `auth.access` | `{v, accessToken, expiresAt}` (backend JWT, ADR-019) | Login/refresh | Logout, restart |
-| `ai.cooldown` | `{v, until, level}` (AI failure cooldown, AI_DESIGN 8.3; added Step 1.6) | AI client | Expiry, restart |
+| `ai.cooldown` | `{v, failures:[timestamps], until, level}` (rolling AI failure cooldown, AI_DESIGN 8.3) | AI client | Expiry, restart |
 | `kite.loginState` | `{v, state, createdAt}` (Kite login CSRF state, KITE_INTEGRATION_DESIGN 3.3; added Step 1.4) | Login prepare | Login complete, TTL, restart |
 
 `vault.unlocked` note: chrome.storage only stores JSON, so a `CryptoKey`
@@ -783,7 +783,7 @@ the vault step (4.1); alternative: keep the key only in offscreen-document memor
 | `alerts.rules` | `[{id, underlying, metric, comparator, threshold, enabled}]` (full rules incl. thresholds - local copy) | No |
 | `onboarding` | `{v, disclaimerVersion, disclaimerAcceptedAt, completedAt}` (UI-07, LEG-01; Visitors' acceptance per ADR-003) | No |
 | `ai.settings` | `{v, enabled, killSwitch, caps:{perMinute, perDay, tokensPerDay}, freeTierWarningAckAt, excludeRawPrices}` | No |
-| `ai.usage` | `{v, day:'YYYY-MM-DD', requests, tokens, minuteWindow}` (AI-07) | No |
+| `ai.usage` | `{v, day:'YYYY-MM-DD', requests, tokensActual, tokensEstimated, minuteWindow}` (AI-07; day uses configured Asia/Kolkata midnight) | No |
 | `vault.attempts` | `{v, failures, lastFailureAt, waitUntil}` (wrong-passphrase limit, KITE_INTEGRATION_DESIGN 2.4; added Step 1.4) | No |
 | `vault.settings` | `{v, idleMinutes}` - the user's auto-lock idle choice (one of the config's `idleChoicesMinutes`); removed by wipe-all (added Step 4.5, ADR-043) | No (no secret) |
 

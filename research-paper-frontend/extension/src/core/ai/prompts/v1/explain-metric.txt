@@ -1,0 +1,9 @@
+Task: Explain the metric {{metricName}} to a learner using the current data for
+{{underlyingSymbol}} expiry {{expiry}}.
+
+1. Define {{metricName}} in one or two sentences.
+2. Show how it is calculated in words (no formulas with symbols).
+3. State its current value from the DATA block, with the dataAsOf time, or say
+   "data unavailable".
+4. Explain what values like this are commonly read as, and one limitation of the metric.
+Keep it under 150 words.

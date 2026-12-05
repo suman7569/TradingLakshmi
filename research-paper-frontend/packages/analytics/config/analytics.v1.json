@@ -25,6 +25,7 @@
     "sideOfSpotFilter": false
   },
   "stance": {
+    "rulesetVersion": "stance-1.0",
     "minInputs": 2,
     "weights": {
       "pcr": 4,

@@ -74,6 +74,7 @@ export const AnalyticsConfigSchema = z
       sideOfSpotFilter: z.boolean(),
     }),
     stance: z.strictObject({
+      rulesetVersion: z.string().regex(/^[a-z0-9.-]{1,20}$/),
       minInputs: PositiveInteger,
       weights: z.strictObject({
         pcr: PositiveInteger,

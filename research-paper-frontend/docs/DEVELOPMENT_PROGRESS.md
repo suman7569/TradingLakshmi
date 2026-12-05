@@ -1,12 +1,13 @@
 # Development Progress
 
 Single source of truth for step status. Read before every step, update after
-(CLAUDE.md rule W3). Last updated: 2026-11-29 (Step 5.1).
+(CLAUDE.md rule W3). Last updated: 2026-12-05 (Step 8.7).
 
 ## Completed steps
 
 | Step | Title | Status | Date | Notes |
 |---|---|---|---|---|
+| 8.7 | AI security and compliance review | Partially Completed (one High key-custody gap remains; unrelated full-suite failures remain) | 2026-12-05 | `docs/REVIEW_AI.md`: blocked redirects carrying the Gemini key, bounded prior chat history as untrusted, set explain-only advice handling to block for A4, redacted sensitive bus transport errors, and made rendered Markdown links inert. Runtime key still crosses the sensitive bus into side-panel memory before the Google header; worker-owned fetch/stream transport needs approval. Focused tests 63/63; typecheck/build/side-panel probe pass. Full workspace: 657/661 pass, with 4 failures in the existing architecture and instruments-worker scan tests. |
 | 0.1 | Repository discovery and progress tracker | Partially Completed | 2026-11-28 | Docs created. Gap: Phases 0-14 step list not available (see Blockers B-1). Not committed yet. |
 | 0.2 | Re-verify and extend external facts | Completed | 2026-11-28 | EXTERNAL_FACTS.md rebuilt: sections A-E. Kite + NSE rows from owner-pasted official pages; rest from web search (marked by strength). Every item has a row or NOT VERIFIED + question. Done out of order (after 0.3) because of B-3. |
 | 0.3 | Requirement analysis and traceability matrix | Completed | 2026-11-28 | docs/REQUIREMENT_ANALYSIS.md: 77 requirements in 9 groups, matrix, 12 proposed extras. Benchmark comparison pending Part A (B-2). Not committed yet. |
@@ -272,7 +273,7 @@ Formal ADRs go in docs/DECISIONS.md.
 | U-38 | RESOLVED 2026-11-29 (owner): (a) show/copy strike - yes; (b) AI recommendations wanted -> CLAUDE.md A4 changed (ADR-023). Was: Owner (answer 14): "do not run the trade, just suggest the strike price". (a) Order hand-off (UI-11, offsite basket) is dropped - recorded. (b) "Suggest the strike price": if this means recommending a strike to trade, it conflicts with CLAUDE.md A4 and the AI rules; needs owner clarification (show/copy strike vs recommend). |
 | U-39 | RESOLVED 2026-11-29 (owner): owner will host on a VPS of their choice (provider later). Was: U-11 hosting: owner answered "ok" - actual host/operator still needed before 14.1. |
 | U-37 | RESOLVED 2026-11-29 (owner): `com.theuns.optionchain` confirmed. Was: Java base package name (IMPLEMENTATION_PLAN O-1). |
-| D8 | RESOLVED 2026-11-29 (owner): warn (show the answer with a warning banner); guard default changed to warn. Was: (Part F, not provided) AI guard mode for advice-like output: warn or block. Default block. AI_DESIGN 6.2. |
+| D8 | RESOLVED 2026-11-29 (owner): warn. Step 8.7 sets the effective mode to block for the current explanations-only UI because A4 requires separate opt-in before recommendations can be shown; retain warn only for a future recommendation mode with its required disclosures. |
 | D13 | RESOLVED 2026-11-29 (owner): F2 (loopback + declarativeNetRequest) pre-approved if the chromiumapp.org login fails at Step 4.2. Was: Kite redirect fallback if chromiumapp.org login fails (Step 4.2): F1 owner-hosted static reflector page (request_token passes owner host - A1 interpretation) or F2 loopback + declarativeNetRequest (no server). KITE_INTEGRATION_DESIGN 1.5. |
 | U-33 | RESOLVED 2026-11-29 (owner): HMAC-SHA-256 with server key. Was: Recovery codes: plain SHA-256 (AUTH_DESIGN) or HMAC-SHA-256 with a server key? |
 

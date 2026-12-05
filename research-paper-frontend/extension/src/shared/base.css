@@ -665,6 +665,134 @@ select {
   font-size: 0.7rem;
 }
 
+.ai-panel {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ai-panel-header,
+.ai-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ai-panel-header h2,
+.ai-panel-header p {
+  margin: 0;
+}
+
+.ai-usage {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.ai-usage label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 0.8rem;
+}
+
+.ai-usage progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.ai-state-error,
+.ai-stale-warning,
+.ai-answer-warning {
+  margin: 0;
+  padding: var(--space-2);
+  border-left: 4px solid var(--warn);
+  background: var(--surface);
+}
+
+.ai-state-error,
+.ai-answer-warning {
+  border-left-color: var(--error);
+}
+
+.ai-chat {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 48vh;
+  overflow: auto;
+}
+
+.ai-message {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.ai-message-user {
+  border-left: 4px solid var(--accent);
+}
+
+.ai-message-assistant {
+  border-left: 4px solid var(--up);
+}
+
+.ai-message p {
+  margin: var(--space-1) 0;
+}
+
+.ai-data-asof,
+.ai-disclaimer {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.ai-disclaimer {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--text-muted);
+}
+
+.ai-disclaimer p {
+  margin: var(--space-1) 0;
+}
+
+.ai-question-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ai-question-form textarea {
+  width: 100%;
+  min-height: 4rem;
+  padding: var(--space-2);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius);
+  resize: vertical;
+}
+
+.safe-markdown p,
+.safe-markdown ul {
+  margin: var(--space-1) 0;
+}
+
+.safe-markdown pre,
+.safe-markdown code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.safe-markdown a {
+  color: var(--accent);
+}
+
 .data-asof span {
   font-weight: 700;
 }

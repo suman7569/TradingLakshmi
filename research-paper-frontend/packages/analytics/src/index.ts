@@ -8,3 +8,4 @@ export * from './pcr';
 export * from './schema';
 export * from './summary';
 export * from './supportResistance';
+export * from './window';

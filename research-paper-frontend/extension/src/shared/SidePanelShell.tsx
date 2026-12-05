@@ -44,12 +44,18 @@ export function GlobalStatusBar({
 export function SidePanelShell({
   children,
   status,
+  activeTab: controlledTab,
+  onTabChange,
 }: {
   children: ReactNode;
   status: Parameters<typeof GlobalStatusBar>[0];
+  activeTab?: string;
+  onTabChange?: (tab: string) => void;
 }) {
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>('system');
-  const [activeTab, setActiveTab] = useState('chain');
+  const [uncontrolledTab, setUncontrolledTab] = useState('chain');
+  const activeTab = controlledTab ?? uncontrolledTab;
+  const changeTab = onTabChange ?? setUncontrolledTab;
 
   useEffect(() => {
     if (theme === 'system') document.documentElement.removeAttribute('data-theme');
@@ -87,7 +93,7 @@ export function SidePanelShell({
       <GlobalStatusBar {...status} />
       <Tabs
         value={activeTab}
-        onChange={setActiveTab}
+        onChange={changeTab}
         items={[
           { id: 'chain', label: 'Chain' },
           { id: 'charts', label: 'Charts' },

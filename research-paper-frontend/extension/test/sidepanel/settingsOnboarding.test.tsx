@@ -2,7 +2,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App as SettingsApp } from '../../src/options/App';
+import type { AiSettingsApi } from '../../src/options/ai/aiSettingsApi';
+import { AI_CONFIG } from '../../src/config/aiConfig';
 import { DEFAULT_APP_SETTINGS, settingsExport, settingsImport } from '../../src/core/settings';
+import { defaultAiSettings } from '../../src/core/ai/settings';
+import { normalizeAiUsage, type AiUsageRepository } from '../../src/core/ai/usage';
 import { OnboardingTour } from '../../src/sidepanel/onboarding/OnboardingTour';
 import './domMatchers';
 import { expectAxePass } from './axeReview';
@@ -12,6 +16,29 @@ afterEach(() => {
   localStorage.clear();
 });
 
+function aiApi(): AiSettingsApi {
+  const status = {
+    settings: defaultAiSettings(),
+    hasKey: false,
+    vaultUnlocked: true,
+  };
+  return {
+    status: () => Promise.resolve(status),
+    testKey: () => Promise.resolve(),
+    enable: () => Promise.resolve(status),
+    disable: () => Promise.resolve(status),
+    setKillSwitch: () => Promise.resolve(status),
+    removeKey: () => Promise.resolve(status),
+  };
+}
+
+function aiUsageRepository(): AiUsageRepository {
+  return {
+    read: () => Promise.resolve(normalizeAiUsage(undefined, Date.now())),
+    save: () => Promise.resolve(),
+  };
+}
+
 describe('Step 7.5 settings and onboarding', () => {
   it('exports and imports the complete settings schema', () => {
     const text = settingsExport(DEFAULT_APP_SETTINGS);
@@ -19,8 +46,10 @@ describe('Step 7.5 settings and onboarding', () => {
     expect(settingsImport(text)).toEqual(DEFAULT_APP_SETTINGS);
   });
 
-  it('renders accessible settings, AI placeholder, data controls, disclaimer and source versions', async () => {
-    const { container } = render(<SettingsApp />);
+  it('renders accessible settings, AI setup, data controls, disclaimer and source versions', async () => {
+    const { container } = render(
+      <SettingsApp aiApi={aiApi()} aiUsageRepository={aiUsageRepository()} />,
+    );
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'Strikes each side' })).toBeInTheDocument();
     expect(
@@ -33,7 +62,10 @@ describe('Step 7.5 settings and onboarding', () => {
       screen.getByRole('spinbutton', { name: 'Snapshot interval (seconds)' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'Retention (days)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Configure AI (coming in Phase 8)' })).toBeDisabled();
+    expect(
+      screen.getByRole('heading', { name: 'AI Explanations (optional, OFF by default)' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Gemini model ID')).toHaveValue(AI_CONFIG.model.id);
     expect(screen.getByRole('button', { name: 'Export settings JSON' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Clear local data' })).toBeInTheDocument();
     expect(screen.getByText(/Kite config: checked 2026-11-29/)).toBeInTheDocument();
@@ -42,7 +74,7 @@ describe('Step 7.5 settings and onboarding', () => {
   });
 
   it('persists theme and flash settings', () => {
-    render(<SettingsApp />);
+    render(<SettingsApp aiApi={aiApi()} aiUsageRepository={aiUsageRepository()} />);
     const theme = screen.getByRole('combobox', { name: 'Theme' });
     fireEvent.change(theme, { target: { value: 'dark' } });
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');

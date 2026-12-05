@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "files": {
+    "system": "system.txt",
+    "explainChain": "explain-chain.txt",
+    "explainMetric": "explain-metric.txt",
+    "whatChanged": "what-changed.txt",
+    "qa": "qa.txt"
+  },
+  "sha256": {
+    "system": "fad04263e5633739881d6431b8530cd5ab12b7c4b9b04dd177d4c7269d6d093d",
+    "explainChain": "8f1241c2a3edc63f6fe6cac3678baab65e36d3d0f113ee4e3fac7278586186e3",
+    "explainMetric": "e0a03192ef685d40fb59f909a92bda205200077280083fa14841d47415c61f98",
+    "whatChanged": "ba97e79c9703a9978bd7cf9a4943f31e71441fa9919a1ffc1b8a249e0e477929",
+    "qa": "7963dd57329ba6c58cf1dea22dfdb6b95424f79ad845e965596780d2e0614c0a"
+  }
+}

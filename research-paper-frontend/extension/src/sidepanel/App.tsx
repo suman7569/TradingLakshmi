@@ -1,6 +1,7 @@
 // Side panel = the main app (FRONTEND_DESIGN 1). Step 3.8: account flow; the Step 2.2 wiring
 // check stays available under "Diagnostics" (the round-trip e2e uses it).
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppError, type AiSetupStatus } from '@ocl/shared';
 import { usePing } from '../shared/usePing';
 import { AccountApiProvider, busAccountRequest } from './account/accountApi';
 import { AccountApp } from './account/AccountApp';
@@ -17,6 +18,9 @@ import { UniverseSection } from './market/UniverseSection';
 import { ErrorBoundary } from '../shared/components';
 import { SidePanelShell } from '../shared/SidePanelShell';
 import { OnboardingTour } from './onboarding/OnboardingTour';
+import { AiPanel, type AiExplainRequest, type PendingAiExplainRequest } from './ai/AiPanel';
+import { createAiPanelApi } from './ai/aiPanelApi';
+import type { AIContext } from '../core/ai/aiContext';
 
 export function App(): React.JSX.Element {
   return (
@@ -31,6 +35,13 @@ function AppContent(): React.JSX.Element {
   const kiteDeps = useMemo(chromeKiteSetupDeps, []);
   const marketDeps = useMemo(chromeMarketDeps, []);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('chain');
+  const [aiContext, setAiContext] = useState<AIContext | null>(null);
+  const [pendingAiRequest, setPendingAiRequest] = useState<PendingAiExplainRequest | null>(null);
+  const [aiSetupStatus, setAiSetupStatus] = useState<AiSetupStatus | null>(null);
+  const [aiSetupStatusLoading, setAiSetupStatusLoading] = useState(true);
+  const [aiSetupStatusError, setAiSetupStatusError] = useState<string | null>(null);
+  const aiPanelApi = useMemo(createAiPanelApi, []);
   const [tourOpen, setTourOpen] = useState(
     () => localStorage.getItem('ui.onboarding.completed') !== 'completed',
   );
@@ -40,9 +51,55 @@ function AppContent(): React.JSX.Element {
     if (hash !== '') history.replaceState(null, '', window.location.pathname);
     return hash;
   });
+  const refreshAiSetupStatus = useCallback(async (): Promise<void> => {
+    setAiSetupStatusLoading(true);
+    setAiSetupStatusError(null);
+    try {
+      setAiSetupStatus(await aiPanelApi.status());
+    } catch (error: unknown) {
+      setAiSetupStatus(null);
+      setAiSetupStatusError(AppError.from(error).userMessage);
+    } finally {
+      setAiSetupStatusLoading(false);
+    }
+  }, [aiPanelApi]);
+  const handleAiSetupStatus = useCallback((status: AiSetupStatus): void => {
+    setAiSetupStatus(status);
+    setAiSetupStatusError(null);
+  }, []);
+  useEffect(() => {
+    const refresh = (): void => {
+      void refreshAiSetupStatus();
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+    };
+  }, [refreshAiSetupStatus]);
+  const handleAiContext = useCallback((next: AIContext): void => {
+    setAiContext((current) => {
+      if (
+        current !== null &&
+        JSON.stringify({ ...current, freshness: { ...current.freshness, ageSeconds: 0 } }) ===
+          JSON.stringify({ ...next, freshness: { ...next.freshness, ageSeconds: 0 } })
+      )
+        return current;
+      return next;
+    });
+  }, []);
+  const handleAiExplain = useCallback((request: AiExplainRequest): void => {
+    setPendingAiRequest({ ...request, id: crypto.randomUUID() });
+    setActiveTab('ai');
+  }, []);
+  const consumeAiRequest = useCallback((id: string): void => {
+    setPendingAiRequest((current) => (current?.id === id ? null : current));
+  }, []);
   return (
     <main>
       <SidePanelShell
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
         status={{
           backend: 'unknown',
           auth: 'unknown',
@@ -51,31 +108,56 @@ function AppContent(): React.JSX.Element {
           market: 'unknown',
         }}
       >
-      <OnboardingTour open={tourOpen} onClose={() => setTourOpen(false)} />
-      <KiteSetupProvider value={kiteDeps}>
-        <KiteConnectionProvider>
-          {/* Step 4.3: status bar first (FRONTEND_DESIGN 2: status bar -> Reconnect / Unlock) */}
-          {wizardOpen ? null : <KiteStatusBar />}
-          <KiteSection onWizard={setWizardOpen} />
-          {/* Step 4.5: vault lock/unlock, auto-lock, change passphrase, wipe */}
-          {wizardOpen ? null : <VaultSection />}
-          {/* Step 5.1: daily instrument list */}
+        <div hidden={activeTab === 'ai'}>
+          <OnboardingTour
+            open={tourOpen}
+            onClose={() => {
+              setTourOpen(false);
+            }}
+          />
+          <KiteSetupProvider value={kiteDeps}>
+            <KiteConnectionProvider>
+              {wizardOpen ? null : <KiteStatusBar />}
+              <KiteSection onWizard={setWizardOpen} />
+              {wizardOpen ? null : <VaultSection />}
+              {wizardOpen ? null : (
+                <MarketProvider value={marketDeps}>
+                  <MarketStatusSection />
+                  <InstrumentsSection />
+                  <UniverseSection />
+                  <OptionChainSection
+                    excludeRawPrices={aiSetupStatus?.settings.excludeRawPrices ?? true}
+                    onAiContext={handleAiContext}
+                    onAiExplain={
+                      aiSetupStatus?.settings.killSwitch === true ? undefined : handleAiExplain
+                    }
+                  />
+                </MarketProvider>
+              )}
+            </KiteConnectionProvider>
+          </KiteSetupProvider>
           {wizardOpen ? null : (
-            <MarketProvider value={marketDeps}>
-              <MarketStatusSection />
-              <InstrumentsSection />
-              <UniverseSection />
-              <OptionChainSection />
-            </MarketProvider>
+            <AccountApiProvider value={request}>
+              <AccountApp initialHash={initialHash} />
+            </AccountApiProvider>
           )}
-        </KiteConnectionProvider>
-      </KiteSetupProvider>
-      {wizardOpen ? null : (
-        <AccountApiProvider value={request}>
-          <AccountApp initialHash={initialHash} />
-        </AccountApiProvider>
-      )}
-      <Diagnostics />
+          <Diagnostics />
+        </div>
+        <div hidden={activeTab !== 'ai'}>
+          <AiPanel
+            context={aiContext}
+            pendingRequest={pendingAiRequest}
+            onConsumeRequest={consumeAiRequest}
+            setupStatus={aiSetupStatus}
+            setupStatusLoading={aiSetupStatusLoading}
+            setupStatusError={aiSetupStatusError}
+            api={aiPanelApi}
+            onSetupStatus={handleAiSetupStatus}
+            onOpenSettings={() => {
+              void chrome.runtime.openOptionsPage();
+            }}
+          />
+        </div>
       </SidePanelShell>
     </main>
   );

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "api": {
+    "baseUrl": "https://generativelanguage.googleapis.com",
+    "apiVersion": "v1beta",
+    "generatePath": "/{apiVersion}/models/{model}:generateContent",
+    "streamPath": "/{apiVersion}/models/{model}:streamGenerateContent?alt=sse",
+    "getModelPath": "/{apiVersion}/models/{model}",
+    "source": "Google Gemini API REST reference, verified 2026-12-04",
+    "checkedOn": "2026-12-04"
+  },
+  "model": {
+    "id": "gemini-3.5-flash-lite",
+    "idPattern": "^[a-z0-9][a-z0-9.\\-]{2,63}$",
+    "source": "AI_DESIGN.md, section 2; model availability must be checked with Test key",
+    "checkedOn": "2026-11-28"
+  },
+  "generation": {
+    "temperature": 0.3,
+    "maxOutputTokens": 800
+  },
+  "freeTierWarning": {
+    "textVersion": "ftw-v1",
+    "termsUrl": "https://ai.google.dev/gemini-api/terms",
+    "termsEffectiveOn": "2026-03-23",
+    "checkedOn": "2026-12-04"
+  },
+  "limits": {
+    "perDayRequests": 100,
+    "perMinuteRequests": 5,
+    "perMinuteWindowSeconds": 60,
+    "requestDebounceMs": 500,
+    "perDayTokens": 200000,
+    "charsPerTokenEstimate": 4,
+    "dayBoundary": {
+      "timeZone": "Asia/Kolkata",
+      "resetAt": "00:00"
+    },
+    "maxContextChars": 6000,
+    "maxQuestionChars": 500,
+    "maxHistoryTurns": 3
+  },
+  "cooldown": {
+    "failuresBeforeCooldown": 3,
+    "windowSeconds": 120,
+    "cooldownSeconds": [60, 300, 900]
+  },
+  "guard": {
+    "mode": "block",
+    "configPath": "ai-guard.v1.json",
+    "adviceRefusalText": "I cannot give trading advice or predictions. I can explain the related concept for learning.",
+    "blockedOutputText": "This answer was hidden because it looked like trading advice or a prediction. This tool only explains data for learning."
+  },
+  "whatChanged": {
+    "windowsMinutes": [15, 30, 60],
+    "defaultMinutes": 30
+  },
+  "prompts": {
+    "version": "v1",
+    "manifestPath": "src/core/ai/prompts/v1/manifest.json"
+  },
+  "disclaimer": {
+    "textVersion": "leg-01-v2",
+    "text": "Educational use only. This tool explains option-chain data and does not place orders. AI-generated text can be inaccurate and is not investment advice."
+  },
+  "timeouts": {
+    "firstByteMs": 20000,
+    "idleBetweenChunksMs": 20000,
+    "totalMs": 90000
+  },
+  "retry": {
+    "maxRetriesBeforeFirstChunk": 1,
+    "retryStatuses": [500, 503, 504],
+    "backoffMs": 1500
+  }
+}

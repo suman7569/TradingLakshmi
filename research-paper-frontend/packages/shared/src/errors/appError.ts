@@ -58,6 +58,95 @@ const CATALOGUE = {
     userMessage: 'Saved keys are damaged or were changed outside the extension. Reset the vault.',
     retryable: false,
   },
+  AI_KEY_INVALID: {
+    userMessage:
+      'Google did not accept this API key. Check it in Settings > AI or create a new key in Google AI Studio.',
+    retryable: false,
+  },
+  AI_DISABLED: { userMessage: 'AI explanations are turned off. Enable them in Settings > AI.', retryable: false },
+  AI_KEY_MISSING: { userMessage: 'Set up a Gemini API key in Settings > AI.', retryable: false },
+  AI_KEY_NOT_PERMITTED: {
+    userMessage:
+      'This key is not allowed to use the Gemini API. Check its settings in Google AI Studio.',
+    retryable: false,
+  },
+  AI_QUOTA_EXCEEDED: {
+    userMessage:
+      'Google says this key has reached its usage limit. Try again later or check your Google AI Studio limits.',
+    retryable: false,
+  },
+  AI_NOT_AVAILABLE_FOR_KEY: {
+    userMessage: 'Gemini API access is not available for this key or region.',
+    retryable: false,
+  },
+  AI_MODEL_NOT_FOUND: {
+    userMessage: 'This Gemini model is unavailable. Update the model ID in Settings > AI.',
+    retryable: false,
+  },
+  AI_PROMPT_BLOCKED: {
+    userMessage:
+      'I cannot give trading advice or predictions. I can explain the related concept for learning.',
+    retryable: false,
+  },
+  AI_RESPONSE_BLOCKED: {
+    userMessage: "Google's safety filters stopped this answer.",
+    retryable: false,
+  },
+  AI_BAD_REQUEST: {
+    userMessage: 'Google did not accept the Gemini request. Check the AI settings and try again.',
+    retryable: false,
+  },
+  AI_SERVER_ERROR: {
+    userMessage: "Google's Gemini service had an error. Please try again.",
+    retryable: true,
+  },
+  AI_SERVICE_BUSY: {
+    userMessage: "Google's Gemini service is busy. Please try again shortly.",
+    retryable: true,
+  },
+  AI_SERVER_TIMEOUT: {
+    userMessage: "Google's Gemini service took too long to respond.",
+    retryable: true,
+  },
+  AI_NETWORK_ERROR: {
+    userMessage: 'Could not reach Google. Check your connection and try again.',
+    retryable: true,
+  },
+  AI_TIMEOUT: {
+    userMessage: 'The Gemini response took too long and was stopped.',
+    retryable: true,
+  },
+  AI_CANCELLED: { userMessage: 'The Gemini request was cancelled.', retryable: false },
+  AI_RESPONSE_INVALID: {
+    userMessage: 'Google returned a Gemini response the extension could not read.',
+    retryable: false,
+  },
+  AI_REQUEST_FAILED: {
+    userMessage: 'Google could not complete the Gemini request.',
+    retryable: false,
+  },
+  AI_CONTEXT_INVALID: {
+    userMessage:
+      'Option-chain context could not be prepared safely. Refresh the data and try again.',
+    retryable: false,
+  },
+  AI_NO_DATA: {
+    userMessage: 'No option-chain data to explain yet.',
+    retryable: false,
+  },
+  AI_CONTEXT_TOO_LARGE: {
+    userMessage: 'Too much data to send; narrow the view.',
+    retryable: false,
+  },
+  AI_OUTPUT_BLOCKED: {
+    userMessage:
+      'This answer was hidden because it looked like trading advice or a prediction. This tool only explains data for learning.',
+    retryable: false,
+  },
+  AI_PROMPT_INVALID: {
+    userMessage: 'The AI prompt template is unavailable or invalid. Please update the extension.',
+    retryable: false,
+  },
   // Backend API (Step 3.8): problem+json types mapped in api/problem.ts.
   API_UNAVAILABLE: {
     userMessage: 'Could not reach the account server. Check your connection and try again.',

@@ -10,7 +10,7 @@ import {
   PingReply,
   PingRequest,
 } from '@ocl/shared';
-import { accountMessages, createLogger, kiteMessages, marketMessages } from '@ocl/shared';
+import { accountMessages, aiMessages, createLogger, kiteMessages, marketMessages } from '@ocl/shared';
 import { createAccountHandlers, createApiClient, createTokenStore } from '../core/api';
 import { chromeRuntime, createBusServer } from '../core/bus';
 import { createBusClient } from '../core/bus/client';
@@ -26,6 +26,7 @@ import { createKiteConnectionService } from '../core/kite/kiteConnection';
 import { createKiteLoginService } from '../core/kite/kiteLogin';
 import { badgeFor } from '../core/kite/statusBadge';
 import { createKiteSetupHandlers } from '../core/kite/kiteSetupHandlers';
+import { createAiSetupHandlers } from '../core/ai/aiSetupHandlers';
 import { chromeStorageAreas, createTypedStorage } from '../core/storage/chromeStorage';
 import { DEFAULT_VAULT_CONFIG } from '../core/vault/config';
 import { createVaultService } from '../core/vault/vault';
@@ -451,6 +452,18 @@ createBusServer({
     }),
     connection: kiteConnection,
     logger: logger.child('kite'),
+  }),
+  logger: logger.child('bus'),
+});
+
+createBusServer({
+  registry: aiMessages,
+  self: 'SERVICE_WORKER',
+  runtime: chromeRuntime(),
+  handlers: createAiSetupHandlers({
+    storage,
+    vault,
+    logger: logger.child('ai-setup'),
   }),
   logger: logger.child('bus'),
 });

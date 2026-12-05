@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createLogger } from '@ocl/shared';
 import {
   APP_SETTINGS_STORAGE_KEY,
   readStoredAppSettings,
@@ -6,6 +7,10 @@ import {
   settingsImport,
   type AppSettings,
 } from '../core/settings';
+import { createAiUsageRepository, type AiUsageRepository } from '../core/ai/usage';
+import { chromeStorageAreas, createTypedStorage } from '../core/storage/chromeStorage';
+import { AiSettingsSection } from './ai/AiSettingsSection';
+import { createAiSettingsApi, type AiSettingsApi } from './ai/aiSettingsApi';
 
 const DISCLAIMER_KEY = 'ui.disclaimerAccepted';
 
@@ -16,14 +21,34 @@ function readSettings(): AppSettings {
 export function clearLocalMarketData(): Promise<void> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.deleteDatabase('optionchain');
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error ?? new Error('Could not clear local data.'));
-    request.onblocked = () => reject(new Error('Close other extension pages, then try again.'));
+    request.onsuccess = () => {
+      resolve();
+    };
+    request.onerror = () => {
+      reject(request.error ?? new Error('Could not clear local data.'));
+    };
+    request.onblocked = () => {
+      reject(new Error('Close other extension pages, then try again.'));
+    };
   });
 }
 
-export function App(): React.JSX.Element {
+export function App({
+  aiApi,
+  aiUsageRepository,
+}: {
+  aiApi?: AiSettingsApi;
+  aiUsageRepository?: AiUsageRepository;
+} = {}): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings>(() => readSettings());
+  const [settingsApi] = useState(() => aiApi ?? createAiSettingsApi());
+  const [usageRepository] = useState(
+    () =>
+      aiUsageRepository ??
+      createAiUsageRepository(
+        createTypedStorage(chromeStorageAreas(), createLogger({ scope: 'options:ai-usage' })),
+      ),
+  );
   const [notice, setNotice] = useState<string | null>(null);
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(
     () => localStorage.getItem(DISCLAIMER_KEY) === 'accepted',
@@ -85,7 +110,11 @@ export function App(): React.JSX.Element {
   return (
     <main className="settings-page">
       <h1 data-testid="options-title">Settings</h1>
-      {notice === null ? null : <p role="status" className="toast">{notice}</p>}
+      {notice === null ? null : (
+        <p role="status" className="toast">
+          {notice}
+        </p>
+      )}
 
       <section className="card" aria-labelledby="chain-settings-title">
         <h2 id="chain-settings-title">Chain display</h2>
@@ -97,9 +126,9 @@ export function App(): React.JSX.Element {
             min={1}
             max={50}
             value={settings.chain.windowSize}
-            onChange={(event) =>
-              update('chain', { windowSize: Number(event.currentTarget.value) })
-            }
+            onChange={(event) => {
+              update('chain', { windowSize: Number(event.currentTarget.value) });
+            }}
           />
         </label>
         <label>
@@ -110,9 +139,9 @@ export function App(): React.JSX.Element {
             min={1}
             max={50}
             value={settings.chain.recenterThreshold}
-            onChange={(event) =>
-              update('chain', { recenterThreshold: Number(event.currentTarget.value) })
-            }
+            onChange={(event) => {
+              update('chain', { recenterThreshold: Number(event.currentTarget.value) });
+            }}
           />
         </label>
       </section>
@@ -127,9 +156,9 @@ export function App(): React.JSX.Element {
             min={50}
             max={10000}
             value={settings.market.tickBatchIntervalMs}
-            onChange={(event) =>
-              update('market', { tickBatchIntervalMs: Number(event.currentTarget.value) })
-            }
+            onChange={(event) => {
+              update('market', { tickBatchIntervalMs: Number(event.currentTarget.value) });
+            }}
           />
         </label>
         <label>
@@ -140,9 +169,9 @@ export function App(): React.JSX.Element {
             min={10}
             max={3600}
             value={settings.market.snapshotIntervalSeconds}
-            onChange={(event) =>
-              update('market', { snapshotIntervalSeconds: Number(event.currentTarget.value) })
-            }
+            onChange={(event) => {
+              update('market', { snapshotIntervalSeconds: Number(event.currentTarget.value) });
+            }}
           />
         </label>
         <label>
@@ -153,9 +182,9 @@ export function App(): React.JSX.Element {
             min={1}
             max={365}
             value={settings.market.retentionDays}
-            onChange={(event) =>
-              update('market', { retentionDays: Number(event.currentTarget.value) })
-            }
+            onChange={(event) => {
+              update('market', { retentionDays: Number(event.currentTarget.value) });
+            }}
           />
         </label>
       </section>
@@ -167,11 +196,11 @@ export function App(): React.JSX.Element {
           <select
             className="select"
             value={settings.display.theme}
-            onChange={(event) =>
+            onChange={(event) => {
               update('display', {
                 theme: event.currentTarget.value as AppSettings['display']['theme'],
-              })
-            }
+              });
+            }}
           >
             <option value="system">System</option>
             <option value="light">Light</option>
@@ -182,21 +211,15 @@ export function App(): React.JSX.Element {
           <input
             type="checkbox"
             checked={settings.display.flashOnChange}
-            onChange={(event) =>
-              update('display', { flashOnChange: event.currentTarget.checked })
-            }
-          />
-          {' '}Flash cells on change
+            onChange={(event) => {
+              update('display', { flashOnChange: event.currentTarget.checked });
+            }}
+          />{' '}
+          Flash cells on change
         </label>
       </section>
 
-      <section className="card" aria-labelledby="ai-settings-title">
-        <h2 id="ai-settings-title">AI explanations</h2>
-        <p className="muted">Phase 8 placeholder. AI explanations are currently off.</p>
-        <button type="button" className="button" disabled>
-          Configure AI (coming in Phase 8)
-        </button>
-      </section>
+      <AiSettingsSection api={settingsApi} usageRepository={usageRepository} />
 
       <section className="card" aria-labelledby="data-settings-title">
         <h2 id="data-settings-title">Data and settings</h2>
@@ -246,8 +269,8 @@ export function App(): React.JSX.Element {
               setDisclaimerAccepted(checked);
               localStorage.setItem(DISCLAIMER_KEY, checked ? 'accepted' : 'not-accepted');
             }}
-          />
-          {' '}I understand this educational disclaimer
+          />{' '}
+          I understand this educational disclaimer
         </label>
       </section>
     </main>

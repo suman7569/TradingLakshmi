@@ -28,9 +28,17 @@ import { AnalyticsPanel } from './AnalyticsPanel';
 import { readStoredAppSettings } from '../../core/settings';
 import { liveIndicatorText } from '../../shared/appState';
 import { marketSessionStatus } from '../../core/market/marketStatus';
+import type { AIContext, AIContextFreshness, AIContextMarketStatus } from '../../core/ai/aiContext';
+import type { AiExplainRequest } from '../ai/AiPanel';
 
 const logger = createLogger({ scope: 'sidepanel:option-chain' });
 const MAX_WINDOW_SIZE = 50;
+
+export interface OptionChainSectionProps {
+  excludeRawPrices?: boolean;
+  onAiContext?: ((context: AIContext) => void) | undefined;
+  onAiExplain?: ((request: AiExplainRequest) => void) | undefined;
+}
 
 interface ChainInstruments {
   underlying: UniverseUnderlying;
@@ -47,7 +55,11 @@ function price(value: number | undefined): string {
   return value === undefined ? '—' : value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 }
 
-export function OptionChainSection(): React.JSX.Element {
+export function OptionChainSection({
+  excludeRawPrices = true,
+  onAiContext,
+  onAiExplain,
+}: OptionChainSectionProps = {}): React.JSX.Element {
   const { request, subscribeTicks, subscribeWebSocketStatus } = useMarket();
   const kiteSetup = useKiteSetup();
   const [universe, setUniverse] = useState<UniverseUnderlying[]>([]);
@@ -357,6 +369,34 @@ export function OptionChainSection(): React.JSX.Element {
   };
   const spot = spotQuote?.ltp;
   const sessionState = marketSessionStatus('NFO', now).state;
+  const freshnessStatus: AIContextFreshness['status'] =
+    quoteFreshness(lastWebSocketTickAt, now) === 'stale'
+      ? sessionState === 'closed' || sessionState === 'holiday'
+        ? 'AS_OF_CLOSE'
+        : 'STALE'
+      : websocketConnected
+        ? 'LIVE'
+        : 'DELAYED';
+  const marketStatus: AIContextMarketStatus =
+    sessionState === 'open' || sessionState === 'special'
+      ? 'OPEN'
+      : sessionState === 'preOpen'
+        ? 'PRE_OPEN'
+        : sessionState === 'closed'
+          ? 'CLOSED'
+          : sessionState === 'holiday'
+            ? 'HOLIDAY'
+            : 'UNKNOWN';
+  const quoteTimes = [
+    spotQuote?.ltpAt ?? 0,
+    ...Object.values(quotes).flatMap((quote) =>
+      [quote.ltpAt, quote.oiAt, quote.volumeAt].filter(
+        (value): value is number => typeof value === 'number',
+      ),
+    ),
+  ];
+  const validQuoteTimes = quoteTimes.filter((value) => value > 0);
+  const latestQuoteTime = validQuoteTimes.length === 0 ? now : Math.max(...validQuoteTimes);
   const liveEligibility = {
     websocketConnected,
     marketOpen: sessionState === 'open' || sessionState === 'special',
@@ -425,7 +465,18 @@ export function OptionChainSection(): React.JSX.Element {
           contracts={instruments.contracts}
           quotes={quotes}
           spot={spot ?? null}
-          asOf={now}
+          asOf={latestQuoteTime}
+          freshness={{
+            status: freshnessStatus,
+            ageSeconds:
+              lastWebSocketTickAt === null
+                ? 0
+                : Math.max(0, Math.floor((now - lastWebSocketTickAt) / 1000)),
+          }}
+          marketStatus={marketStatus}
+          excludeRawPrices={excludeRawPrices}
+          onAiContext={onAiContext}
+          onExplain={onAiExplain}
         />
       ) : null}
     </section>

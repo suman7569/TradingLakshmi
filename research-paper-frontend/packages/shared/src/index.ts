@@ -8,4 +8,5 @@ export * from './api/schemas';
 export * from './api/problem';
 export * from './messages/account';
 export * from './messages/kite';
+export * from './messages/ai';
 export * from './messages/market';

@@ -538,6 +538,8 @@ strike is strictly nearer; monotone: if spot1 <= spot2 then ATM(spot1) <= ATM(sp
   "buildUp":  { "minPriceMoveBps": 100, "minOiMoveBps": 200 },
   "supportResistance": { "levels": 3, "scope": "FULL_EXPIRY", "sideOfSpotFilter": false },
   "stance": {
+    // Provenance label for the rule set; it does not affect calculations.
+    "rulesetVersion": "stance-1.0",
     "minInputs": 2,
     "weights": { "pcr": 4, "maxPain": 2, "buildUp": 4 },
     "pcrBandsMilli": { "plus2AtOrAbove": 1300, "plus1AtOrAbove": 1100, "minus1AtOrBelow": 900, "minus2AtOrBelow": 700 },

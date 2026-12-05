@@ -1,7 +1,12 @@
 {
   "generatedOnPlatform": "win32",
   "projectType": "webapp",
-  "setup": [],
+  "setup": [
+    {
+      "command": "pnpm",
+      "args": ["--config.engine-strict=false", "install", "--frozen-lockfile"]
+    }
+  ],
   "assertions": [
     {
       "name": "extension-typecheck",
