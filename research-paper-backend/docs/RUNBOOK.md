@@ -93,3 +93,70 @@ takes effect within 30 s.
 - Completed requests keep only mode, status and times (no user link, no IP) - U-8 default.
 - Backups still contain deleted accounts until they rotate out; a restore must re-apply completed
   deletions (DATA_DESIGN 5.1) - procedure to be written with OPS-03.
+
+## 5. Configuration updates
+
+### 5.1 NIFTY constituents
+
+File: `research-paper-frontend/extension/src/config/nifty50.v1.json`
+
+- Update `version`, `lastUpdated`, and `sourceUrl`.
+- Replace the `constituents` array with current official NSE/NIFTY symbols.
+- Rebuild and scan the extension. Confirm no old symbol is hard-coded elsewhere
+  before releasing.
+- This file is currently version `1` and contains 50 configured symbols.
+
+### 5.2 Market holidays and sessions
+
+File: `research-paper-frontend/extension/src/config/market-calendar.v1.json`
+
+- Update NSE/NFO `coveredYears`, `hours`, `holidays`, and `specialSessions`.
+- Update `sourceUrl`/`checkedOn` source records. BSE/BFO entries remain
+  incomplete unless exact official dates and timings are verified.
+- Rebuild and run market-calendar unit/E2E tests.
+
+### 5.3 Index list and analytics model id
+
+- The current index config source is `nifty50.v1.json`; add a new index only
+  after adding its validated config and instrument mapping.
+- The analytics model id is `packages/analytics/config/analytics.v1.json`
+  field `stance.rulesetVersion`. The current value is `stance-1.0`.
+- For rule/model changes, create a new versioned ruleset id, update AI context
+  schemas/tests, and run property tests. Never change a ruleset silently.
+
+## 6. Backup and restore
+
+Backups and automated restore tooling are not implemented in this checkout.
+Do not claim a restore procedure as executed until a real production database
+and encryption/key-management provider exist.
+
+Before any restore drill:
+
+1. Choose an isolated, disposable MySQL 8.4 database and stop application writes.
+2. Export or snapshot account tables with MySQL's encrypted backup mechanism,
+   store the key outside the backup location, and restrict access.
+3. Restore the snapshot into the drill database.
+4. Run Flyway `validate` and migration checks; start the app against the drill
+   database with `test` or a non-production profile.
+5. Re-apply completed deletion requests: delete or anonymize any account rows
+   that are marked as hard-deleted by the backup timestamp.
+6. Verify JWT, refresh-token, consent, and account-deletion invariants.
+7. Record pass/fail, timestamp, backup id, restore duration, operator, and
+   restore version in `DEVELOPMENT_PROGRESS.md`; never record key material.
+
+Backups may contain deleted account data until the retention window expires.
+Restoration must therefore reapply the deletion history.
+
+## 7. Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Backend refuses to start | Confirm `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, and the active profile |
+| JWT startup failure | Validate `JWT_KEYS` as a P-256 JWK set and `JWT_ACTIVE_KID` as a private key |
+| CORS failure | Confirm `EXTENSION_ORIGINS` exactly matches `chrome-extension://<id>` |
+| Email verification failure | Check SMTP host/port and `MAIL_FROM`; inspect the local mail UI if used |
+| Flyway checksum mismatch | Never edit an applied migration; add a new numbered migration |
+| Extension points to wrong API | Rebuild with `OCL_API_BASE_URL=https://...` or `http://localhost:8080` |
+| Market status wrong | Verify `market-calendar.v1.json`, timezone `Asia/Kolkata`, and build date |
+| Analytics label unexpected | Inspect `analytics.v1.json` `stance.rulesetVersion` and band values |
+| Testcontainers unavailable | Start Docker or explicitly run `-DskipITs`; do not report integration tests as passed |

@@ -7,7 +7,8 @@ or external AI/Kite credential was used.
 ## Executive result
 
 A claim-by-claim comparison with a published privacy policy is **not possible**:
-there is no policy document or policy URL in this checkout.
+this checkout now contains [draft legal text](./legal/PRIVACY_POLICY_DRAFT.md),
+but no approved, published policy document or policy URL exists.
 [LEG-02](../../research-paper-backend/docs/REQUIREMENT_ANALYSIS.md#leg-02-privacy-policy)
 still requires a published, owner/lawyer-reviewed document; the
 [registration form](../extension/src/sidepanel/account/AuthScreens.tsx:135)

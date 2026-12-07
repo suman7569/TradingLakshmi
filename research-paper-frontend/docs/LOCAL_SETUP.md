@@ -10,7 +10,7 @@ Step 2.5 - 2026-11-29. Fresh machine to running extension + backend. Same file o
 | JDK | **21** (LTS; e.g. Eclipse Temurin 21) | Backend (Maven Enforcer refuses any other major version) |
 | Node.js | **22.23.5** (`.nvmrc`; engines `>=22.13.0 <23`) | Extension build, tests |
 | pnpm | **12.21.0**, via Corepack (comes with Node) | Package manager (ADR-024) |
-| Docker | Docker Desktop (Windows/Mac) or Docker Engine + Compose v2 (Linux) | MySQL + Mailpit (`make up`), Testcontainers integration tests |
+| Docker | Optional Docker Desktop or Engine | Testcontainers integration tests only; no compose file is bundled in this checkout |
 | make | GNU make | Task runner (`make help`) - optional on Windows, see 1.1 |
 | Chrome / Chromium | current | Load the unpacked extension |
 
@@ -22,8 +22,8 @@ Package IDs and names below are the usual ones but were **not re-checked in this
 (network policy); if one is not found, search your package manager (`winget search temurin`,
 `brew search temurin`) - only the versions in the table above matter.
 
-**Windows 10/11.** Recommended: **WSL2 (Ubuntu)** + Docker Desktop with the WSL2 backend, then
-follow the Linux steps inside WSL. Native alternative (PowerShell):
+**Windows 10/11.** Recommended: **WSL2 (Ubuntu)**. Docker Desktop is optional and is needed only
+for Testcontainers integration tests. Native alternative (PowerShell):
 
 ```powershell
 winget install EclipseAdoptium.Temurin.21.JDK
@@ -122,60 +122,53 @@ Run from either checkout.
 
 | Command | What it does |
 |---|---|
-| `make up` | Start MySQL 8.4.11 + Mailpit v1.33.1 (`backend/docker-compose.yml`), wait until healthy |
-| `make migrate` | Flyway: apply migrations + the local dev seed to the local database |
-| `make be-run` | Backend on http://localhost:8080 with profile `local` (Flyway also runs on start) |
+| `make migrate` | Flyway against an externally configured MySQL database |
+| `make be-run` | Backend on http://localhost:8080 with profile `local`; requires external MySQL settings |
 | `make be-test` | `./mvnw verify` - unit, web-slice and Testcontainers integration tests (Docker needed); `make be-test SKIP_ITS=1` without Docker |
 | `make fe-dev` | Extension dev server with hot reload; load `extension/dist-dev` unpacked once |
 | `make fe-build` | Production build into `extension/dist` + bundle scan |
 | `make fe-test` | Frontend unit tests (Vitest) |
 | `make e2e` | `fe-build`, then Playwright tests that load the built extension (the account e2e is skipped) |
-| `make e2e-account` | Account e2e (register -> Mailpit link -> verify -> login -> sessions -> logout) against the running local backend: needs `make up` and `make be-run` first |
+| `make e2e-account` | Account e2e against a running backend and configured MySQL/SMTP services |
 | `make lint-all` | Prettier + ESLint + tsc (frontend), Spotless + Enforcer (backend) |
-| `make down` | Stop services (data kept); `make down V=1` also deletes the database volume |
 
 First run:
 
 ```bash
-make up
 make be-run
 ```
-
-Then open http://localhost:8080/actuator/health (expect `"status":"UP"`; the body may also list
-`"groups":["liveness","readiness"]`) and the Mailpit inbox
-at http://localhost:8025.
+Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` first. Then open
+http://localhost:8080/actuator/health (expect `"status":"UP"`). There is no
+bundled compose stack or seeded account in this checkout.
 
 ### 3.1 Local services and defaults (local-only, not secrets)
 
-| Service | Address | Credentials |
-|---|---|---|
-| MySQL 8.4.11 | `127.0.0.1:3306`, database `optionchain` | user `optionchain` / `optionchain-local` (root: `optionchain-root-local`) |
-| Mailpit SMTP | `127.0.0.1:1025` | none (any accepted) |
-| Mailpit web UI | http://localhost:8025 | none |
-| Backend | http://localhost:8080 | profile `local` |
-
-Override with environment variables (`DB_USERNAME`, `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`,
-`DB_PORT`, `SMTP_PORT`, `MAILPIT_UI_PORT`) or a git-ignored `backend/.env`. If you change the port
-or credentials, also set `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` for `make be-run`, and
-`-Dlocal.db.url=...` for `make migrate`.
-
-### 3.2 Local seed user (profile `local` only)
-
-| Field | Value |
+| Setting | Development value |
 |---|---|
-| Email | `dev-user@optionchain.test` |
-| Password | `local-dev-only-Passw0rd` |
-| State | `ACTIVE`, email verified |
+| MySQL | Reachable MySQL 8.x database with Flyway DDL permission |
+| Backend | `http://localhost:8080`, profile `local` |
+| SMTP | Optional for account email flows; configure `SMTP_HOST` and `SMTP_PORT` |
 
-Inserted (or reset to this state) after every Flyway migrate by the callback
-`backend/src/local-seed/db/afterMigrate__seed_local_dev_user.sql`. It is used only by the `local`
-profile and `make migrate`, is **not packaged in the jar**, and `LocalSeedGuard` stops startup if
-it is ever configured without `local` or together with `prod`. Login endpoints arrive with the
-auth steps; until then the user is visible in the database:
+Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` for the backend. Set
+`API_BASE_URL`, `EXTENSION_ORIGINS`, and `MAIL_FROM` only when overriding
+the local-profile defaults. No compose stack or local seed is bundled in this
+frontend checkout.
 
-```bash
-docker compose -f backend/docker-compose.yml exec mysql mysql -uoptionchain -poptionchain-local optionchain -e "SELECT email, status, email_verified_at FROM users"
-```
+### 3.2 Environment reference
+
+Frontend build variables:
+
+| Variable | Default |
+|---|---|
+| `OCL_API_BASE_URL` | development: `http://localhost:8080`; production: reserved invalid URL |
+| `OCL_KITE_API_BASE_URL` | `https://api.kite.trade` |
+| `OCL_TERMS_VERSION` | `local-terms-v1` |
+| `OCL_PRIVACY_VERSION` | `local-privacy-v1` |
+| `OCL_OUT_DIR` | `dist-dev` in development, `dist` in production |
+| `OCL_OMIT_KEY` | unset; set `1` only for a Web Store package flow |
+| `OCL_KITE_CONTENT_SCRIPT` | unset; set `1` only for the explicitly approved helper flow |
+
+User Kite/Gemini credentials do not belong in these variables.
 
 ## 4. Raw commands (Windows without make, or to see what a target does)
 
@@ -183,8 +176,6 @@ Paths: run frontend commands in `rp-frontend`, backend commands in `rp-backend/b
 
 | Target | Command |
 |---|---|
-| up | `docker compose -f backend/docker-compose.yml up -d --wait` (in `rp-backend`) |
-| down | `docker compose -f backend/docker-compose.yml down` |
 | migrate | `./mvnw -B flyway:migrate flyway:info` (Windows: `mvnw.cmd ...`) |
 | be-run | `./mvnw -B spring-boot:run -Dspring-boot.run.profiles=local` |
 | be-test | `./mvnw -B verify` (add `-DskipITs` without Docker) |
@@ -207,7 +198,7 @@ Paths: run frontend commands in `rp-frontend`, backend commands in `rp-backend/b
 6. The account screens talk to the backend at `OCL_API_BASE_URL` (build time). `make fe-dev`
    uses `http://localhost:8080`; a production build (`make fe-build`) points at the placeholder
    `https://api.optionchain.invalid` unless you set `OCL_API_BASE_URL=http://localhost:8080`.
-   With `make up` + `make be-run` you can sign in as the seed user (section 3.2).
+   Use the account registration flow with the configured MySQL and SMTP services.
 
 With `make fe-dev` running, edits reload automatically; after a `make fe-build`, click the reload
 arrow on the extension card. More: `extension/README.md`.
@@ -216,14 +207,9 @@ arrow on the extension card. More: `extension/README.md`.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `make up`: "failed to connect to the docker API" / "Cannot connect to the Docker daemon" | Docker not running | Start Docker Desktop / `sudo systemctl start docker`; Linux: user in `docker` group |
-| `make up`: "port is already allocated" (3306 / 1025 / 8025) | Another MySQL or mail tool running | Stop it, or `DB_PORT=3307 make up` (then set `DB_URL` for be-run, `-Dlocal.db.url` for migrate) |
-| `make up` waits long the first time | MySQL initialises its data directory (~20-60 s) | Wait; `docker compose -f backend/docker-compose.yml logs mysql` |
-| `make migrate` / `be-run`: "Table 'local_dev.marker' doesn't exist" | Database volume created before Step 2.7 (no local-dev marker), or the seed is pointed at a non-local database | Local: `make down V=1 && make up` (recreates the volume and the marker). Never create the marker on a shared database |
-| `make be-run` / `migrate`: "Communications link failure" | Database not running or wrong port | `make up` first; check section 3.1 values |
+| `make be-run` / `migrate`: "Communications link failure" | Database is not running or credentials/URL are wrong | Verify MySQL connectivity and `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
 | `make be-run`: "Binding to target ... failed" / `apiBaseUrl` / `allowedOrigins` | Required settings missing (fail fast) | Use profile `local` (the make target does), or set `API_BASE_URL`, `EXTENSION_ORIGINS`, `MAIL_FROM` |
-| `make be-run`: "local dev seed ... may only be used with the 'local' profile" | Seed location configured with another profile | Remove `local-seed` from `spring.flyway.locations` outside `local` |
-| Flyway: "Validate failed: Migration checksum mismatch" | A merged migration file was edited | Never edit merged migrations; add a new `V<n>__...sql`. Local only: `make down V=1 && make up` |
+| Flyway: "Validate failed: Migration checksum mismatch" | A merged migration file was edited | Never edit merged migrations; add a new `V<n>__...sql` |
 | Maven Enforcer: "Java 21 (LTS) is required" | Other JDK on PATH / `JAVA_HOME` | Point `JAVA_HOME` to JDK 21 |
 | `./mvnw: Permission denied` or `/bin/sh^M` | Lost exec bit or CRLF line endings | `chmod +x backend/mvnw`; re-clone with `core.autocrlf input` |
 | Spotless check fails | Java not formatted | `cd backend && ./mvnw spotless:apply` |

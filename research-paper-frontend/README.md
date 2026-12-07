@@ -3,6 +3,8 @@
 Option-chain and market-analysis tool for Zerodha Kite users, for the owner's
 personal use (ADR-021). Rules: [CLAUDE.md](CLAUDE.md). Design and progress:
 [docs/](docs/) - start with [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md).
+User-facing steps: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+Legal drafts for professional review: [docs/legal/](docs/legal/).
 
 ## Layout
 
@@ -17,6 +19,17 @@ The repository is a monorepo split across two branches (owner decision; AS-1):
 | `docs/`               | both       | Analysis, design, decisions, progress                      |
 | `scripts/`            | both       | Git hooks and tooling scripts (`scan-bundle.mjs`, `audit-js.mjs`: frontend only) |
 | `.github/`, `Makefile` | both      | CI workflows (docs/CI.md), task runner (docs/LOCAL_SETUP.md) |
+
+## Architecture
+
+- The browser extension owns Kite/Gemini credentials and all market data.
+- The Spring Boot backend owns accounts, sessions, consent, preferences, and
+  security events only. It must not receive Kite/Gemini secrets or market data.
+- Canonical overview: [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
+- API, auth, data, and configuration details:
+  [docs/API_CONTRACTS.md](docs/API_CONTRACTS.md),
+  [docs/AUTH_DESIGN.md](docs/AUTH_DESIGN.md),
+  [docs/DATA_DESIGN.md](docs/DATA_DESIGN.md).
 
 ## Prerequisites
 
@@ -66,6 +79,25 @@ Full fresh-machine guide (Windows/Mac/Linux, Docker services, seed user, common 
 - Extension: see [extension/README.md](extension/README.md) - `pnpm --filter @ocl/extension build`, then load `extension/dist` unpacked (dev: `pnpm --filter @ocl/extension dev`).
 - Backend locally: `cd backend && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` (needs a local MySQL 8.4 at `localhost:3306/optionchain` - docker-compose comes with the persistence step). Health: `GET /actuator/health`, `/actuator/health/readiness`.
 - Tests: see [docs/TEST_STRATEGY.md](docs/TEST_STRATEGY.md). Frontend: `pnpm test:fast` for CI, `pnpm test:full` for nightly/manual, `pnpm test:coverage` for fast coverage, and `pnpm test:coverage:full` for the property-inclusive coverage run. Playwright: `pnpm --filter @ocl/extension test:e2e:fast` for smoke or `test:e2e:full` for the complete suite. Backend: `./mvnw -DskipITs verify` for fast, `./mvnw verify` for full Docker/Testcontainers.
+
+## Build and package commands
+
+| Output | Command |
+|---|---|
+| Frontend development bundle | `pnpm --filter @ocl/extension dev` |
+| Frontend production bundle | `pnpm --filter @ocl/extension build && pnpm --filter @ocl/extension scan` |
+| Frontend fast tests | `pnpm test:fast` |
+| Frontend full tests | `pnpm test:full` |
+| Backend executable JAR | `cd backend && ./mvnw -DskipTests package` |
+| Backend tests | `cd backend && ./mvnw -DskipITs verify` (fast) or `./mvnw verify` (Testcontainers) |
+
+## Environment variables
+
+Frontend build variables are documented in `extension/.env.example` and
+`extension/manifest.config.ts`: `OCL_API_BASE_URL`, `OCL_KITE_API_BASE_URL`,
+`OCL_TERMS_VERSION`, `OCL_PRIVACY_VERSION`, `OCL_OUT_DIR`, `OCL_OMIT_KEY`,
+and `OCL_KITE_CONTENT_SCRIPT`. Kite/Gemini credentials stay in the browser
+vault and must never be put in environment variables.
 
 ## Secrets
 

@@ -93,3 +93,61 @@ takes effect within 30 s.
 - Completed requests keep only mode, status and times (no user link, no IP) - U-8 default.
 - Backups still contain deleted accounts until they rotate out; a restore must re-apply completed
   deletions (DATA_DESIGN 5.1) - procedure to be written with OPS-03.
+
+## 5. Configuration updates
+
+### 5.1 NIFTY constituents
+
+File: `extension/src/config/nifty50.v1.json`
+
+- Update `version`, `lastUpdated`, and `sourceUrl`.
+- Replace the `constituents` array with current official NSE/NIFTY symbols.
+- Rebuild and scan the extension. The current file is version `1` with 50 symbols.
+
+### 5.2 Market holidays and sessions
+
+File: `extension/src/config/market-calendar.v1.json`
+
+- Update NSE/NFO `coveredYears`, `hours`, `holidays`, and `specialSessions`.
+- Update source labels and `checkedOn` dates. BSE/BFO entries remain
+  incomplete until exact official calendars are verified.
+- Run market-calendar unit/E2E tests after rebuilding.
+
+### 5.3 Index list and analytics model id
+
+- The current index config source is `nifty50.v1.json`; add a new index only
+  with a validated config and instrument mapping.
+- The analytics model id is `packages/analytics/config/analytics.v1.json`
+  field `stance.rulesetVersion`. The current value is `stance-1.0`.
+- For rule/model changes, create a new versioned ruleset id, update AI context
+  schemas/tests, and run property tests.
+
+## 6. Backup and restore
+
+Backups and automated restore tooling are not implemented in this checkout.
+Do not claim a restore procedure as executed until a real production database
+and encryption/key-management provider exist.
+
+Before a restore drill:
+
+1. Stop writes and restore to an isolated disposable MySQL 8.4 database.
+2. Restore an encrypted snapshot using the deployment provider.
+3. Run Flyway validation and start with a non-production profile.
+4. Re-apply completed deletions from the deletion history.
+5. Verify JWT, refresh-token, consent, and deletion invariants.
+6. Record pass/fail, timestamp, backup id, duration, and operator in
+   `DEVELOPMENT_PROGRESS.md`; never record key material.
+
+## 7. Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Backend refuses to start | Confirm datasource vars and active Spring profile |
+| JWT startup failure | Validate P-256 JWK set and active private key |
+| CORS failure | Compare `EXTENSION_ORIGINS` with the exact extension origin |
+| Email verification failure | Check SMTP host/port and `MAIL_FROM` |
+| Flyway checksum mismatch | Never edit applied migrations; add a new migration |
+| Extension points to wrong API | Rebuild with `OCL_API_BASE_URL` |
+| Market status wrong | Check `market-calendar.v1.json` and `Asia/Kolkata` |
+| Analytics label unexpected | Inspect `analytics.v1.json` and `rulesetVersion` |
+| Testcontainers unavailable | Start Docker or use `-DskipITs`; integration tests were skipped |

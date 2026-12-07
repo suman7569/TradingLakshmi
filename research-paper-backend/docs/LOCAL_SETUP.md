@@ -169,6 +169,24 @@ Set-Location E:\rp-backend\backend
 There is no bundled or automatically seeded local account. Register through the app’s account
 flow; email-based verification requires the configured SMTP service.
 
+### 3.2 Environment reference
+
+Copy `backend/.env.example` only for local use. Set backend variables in the process
+environment or secret manager for deployments:
+
+| Variable | Default / profile behavior |
+|---|---|
+| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | No safe default; required outside configured local database values |
+| `API_BASE_URL` | local profile: `http://localhost:8080`; required in `prod` |
+| `EXTENSION_ORIGINS` | local profile: fixed development extension ID; required in `prod` |
+| `MAIL_FROM` | local profile: `no-reply@localhost`; required in `prod` |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` | local defaults: `localhost:1025`, no credentials |
+| `JWT_KEYS` / `JWT_ACTIVE_KID` | local/test may generate a throw-away key; production requires persistent configured values |
+| `TOTP_KEYS` | Required only for enabled MFA; key ids and values must come from the secret store |
+| `TERMS_VERSION` / `PRIVACY_VERSION` | local values are used in `application-local.yml`; production requires explicit values |
+| `ACCOUNT_DELETION_MODE` | defaults to `GRACE_PERIOD` |
+| `TRUSTED_PROXIES` | unset by default; configure only trusted proxy addresses |
+
 ## 4. Raw commands (Windows without make, or to see what a target does)
 
 Paths: run frontend commands in `rp-frontend`, backend commands in `rp-backend/backend`.
